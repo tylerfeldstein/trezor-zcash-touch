@@ -174,8 +174,9 @@ fn deshield(setup: &Setup) -> Result<Pczt> {
     finalize(builder)
 }
 
-/// Move transparent coins of the account to its Ironwood pool.
-fn shield(setup: &Setup) -> Result<Pczt> {
+/// Move transparent coins of the account to its Ironwood pool. With `mixed` a shielded
+/// coin is spent as well, so both kinds of signatures are needed.
+fn shield(setup: &Setup, mixed: bool) -> Result<Pczt> {
     let fvk = &setup.fvk;
     let account = AccountPrivKey::from_seed(&MAIN_NETWORK, &setup.seed, AccountId::ZERO)
         .map_err(|e| anyhow!("{e:?}"))?;
@@ -189,7 +190,19 @@ fn shield(setup: &Setup) -> Result<Pczt> {
         .map_err(|e| anyhow!("{e:?}"))?
         .public_key();
 
-    let mut builder = builder(NU6_3_HEIGHT, None, None);
+    let coin = mixed.then(|| {
+        received(
+            fvk.address_at(0u32, Scope::External),
+            1_000_000,
+            NoteVersion::V3,
+        )
+    });
+    let mut builder = builder(NU6_3_HEIGHT, None, coin.as_ref());
+    let mut change = 980_000;
+    if let Some((note, path)) = coin {
+        change += note.value().inner();
+        builder.add_ironwood_spend::<Fee>(fvk.clone(), note, path)?;
+    }
     for n in 0..2u32 {
         builder.add_transparent_p2pkh_input(
             pubkey,
@@ -200,7 +213,7 @@ fn shield(setup: &Setup) -> Result<Pczt> {
     builder.add_ironwood_output::<Fee>(
         Some(fvk.to_ovk(Scope::Internal)),
         fvk.address_at(0u32, Scope::Internal),
-        zat(980_000),
+        zat(change),
         MemoBytes::empty(),
     )?;
     let pczt = finalize(builder)?;
@@ -252,7 +265,8 @@ pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
         ("send_hidden", send(&setup, NU6_3_HEIGHT, "", true)?),
         ("migrate", migrate(&setup)?),
         ("deshield", deshield(&setup)?),
-        ("shield", shield(&setup)?),
+        ("shield", shield(&setup, false)?),
+        ("mixed", shield(&setup, true)?),
     ] {
         let tx = crate::export::export(pczt.clone(), 0)?;
         let path = Path::new(dir).join(name);
