@@ -33,6 +33,7 @@ type Fee = Infallible;
 
 const NU6_3_HEIGHT: u32 = 3_430_000;
 const NU7_HEIGHT: u32 = 3_550_000;
+const NU8_HEIGHT: u32 = 3_730_000;
 
 pub fn account_key(seed: &[u8], account: u32) -> Result<(SpendingKey, FullViewingKey)> {
     let sk = SpendingKey::from_zip32_seed(seed, 133, AccountId::try_from(account)?)
@@ -84,6 +85,11 @@ fn zat(value: u64) -> Zatoshis {
     Zatoshis::from_u64(value).unwrap()
 }
 
+/// ZIP 317. The official builder refuses any other fee.
+fn fee(height: u32, actions: u64) -> u64 {
+    actions * if height < NU8_HEIGHT { 5_000 } else { 1_000 }
+}
+
 fn memo(text: &str) -> MemoBytes {
     MemoBytes::from_bytes(text.as_bytes()).unwrap()
 }
@@ -132,7 +138,7 @@ fn send(setup: &Setup, height: u32, text: &str, hidden: bool) -> Result<Pczt> {
     builder.add_ironwood_output::<Fee>(
         Some(fvk.to_ovk(Scope::Internal)),
         fvk.address_at(0u32, Scope::Internal),
-        zat(590_000),
+        zat(600_000 - fee(height, 2)),
         MemoBytes::empty(),
     )?;
     finalize(builder)
@@ -143,12 +149,12 @@ fn migrate(setup: &Setup) -> Result<Pczt> {
     let fvk = &setup.fvk;
     let address = fvk.address_at(0u32, Scope::Internal);
     let coin = received(address, 1_000_000, NoteVersion::V2);
-    let mut builder = builder(NU6_3_HEIGHT, Some(&coin), None);
+    let mut builder = builder(NU8_HEIGHT, Some(&coin), None);
     builder.add_orchard_spend::<Fee>(fvk.clone(), coin.0, coin.1)?;
     builder.add_ironwood_output::<Fee>(
         Some(fvk.to_ovk(Scope::Internal)),
         address,
-        zat(980_000),
+        zat(1_000_000 - fee(NU8_HEIGHT, 4)),
         MemoBytes::empty(),
     )?;
     finalize(builder)
@@ -162,13 +168,13 @@ fn deshield(setup: &Setup) -> Result<Pczt> {
         1_000_000,
         NoteVersion::V3,
     );
-    let mut builder = builder(NU6_3_HEIGHT, None, Some(&coin));
+    let mut builder = builder(NU8_HEIGHT, None, Some(&coin));
     builder.add_ironwood_spend::<Fee>(fvk.clone(), coin.0, coin.1)?;
     builder.add_transparent_output(&TransparentAddress::PublicKeyHash([7; 20]), zat(300_000))?;
     builder.add_ironwood_output::<Fee>(
         Some(fvk.to_ovk(Scope::Internal)),
         fvk.address_at(0u32, Scope::Internal),
-        zat(685_000),
+        zat(700_000 - fee(NU8_HEIGHT, 3)),
         MemoBytes::empty(),
     )?;
     finalize(builder)
@@ -197,8 +203,8 @@ fn shield(setup: &Setup, mixed: bool) -> Result<Pczt> {
             NoteVersion::V3,
         )
     });
-    let mut builder = builder(NU6_3_HEIGHT, None, coin.as_ref());
-    let mut change = 980_000;
+    let mut builder = builder(NU8_HEIGHT, None, coin.as_ref());
+    let mut change = 1_000_000 - fee(NU8_HEIGHT, 4);
     if let Some((note, path)) = coin {
         change += note.value().inner();
         builder.add_ironwood_spend::<Fee>(fvk.clone(), note, path)?;
@@ -255,14 +261,15 @@ pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
     for (name, pczt) in [
         (
             "send",
-            send(&setup, NU6_3_HEIGHT, "Thanks for the coffee", false)?,
+            send(&setup, NU8_HEIGHT, "Thanks for the coffee", false)?,
         ),
+        ("send_nu6_3", send(&setup, NU6_3_HEIGHT, "", false)?),
         ("send_nu7", send(&setup, NU7_HEIGHT, "", false)?),
         (
             "send_unicode_memo",
-            send(&setup, NU6_3_HEIGHT, "caf\u{e9}", false)?,
+            send(&setup, NU8_HEIGHT, "caf\u{e9}", false)?,
         ),
-        ("send_hidden", send(&setup, NU6_3_HEIGHT, "", true)?),
+        ("send_hidden", send(&setup, NU8_HEIGHT, "", true)?),
         ("migrate", migrate(&setup)?),
         ("deshield", deshield(&setup)?),
         ("shield", shield(&setup, false)?),

@@ -30,16 +30,18 @@ if TYPE_CHECKING:
 
     from .shielded import ShieldedKeychain
 
-# Shielded v6 transactions exist in NU6.3 and NU7. A later upgrade may change the format,
-# so it has to be added here explicitly.
-_BRANCH_IDS = (0x37A5_165B, 0x7719_0AD9)
+# Shielded v6 transactions exist since NU6.3 and stay valid in NU7 and NU8 (ZIP 280).
+# A later upgrade may change the format, so it has to be added here explicitly.
+_BRANCH_NU8 = const(0x42E1_3092)
+_BRANCH_IDS = (0x37A5_165B, 0x7719_0AD9, _BRANCH_NU8)
 _MAX_MONEY = const(21_000_000 * 100_000_000)
 _MAX_ITEMS = const(50)  # all kinds together
 _MAX_ADDRESS_INDEX = const(1_000_000)
 _FLAG_CROSS_ADDRESS = const(0b100)
 
-# ZIP 317
-_MARGINAL_FEE = const(5_000)
+# ZIP 317, reduced by ZIP 2009 between NU7 and NU8
+_MARGINAL_FEE = const(1_000)
+_MARGINAL_FEE_BEFORE_NU8 = const(5_000)
 _GRACE_ACTIONS = const(2)
 _HIGH_FEE_FACTOR = const(5)
 
@@ -326,7 +328,10 @@ class Signer:
             + tx.orchard_count
             + tx.ironwood_count
         )
-        if fee > _HIGH_FEE_FACTOR * _MARGINAL_FEE * max(actions, _GRACE_ACTIONS):
+        marginal_fee = (
+            _MARGINAL_FEE if tx.branch_id == _BRANCH_NU8 else _MARGINAL_FEE_BEFORE_NU8
+        )
+        if fee > _HIGH_FEE_FACTOR * marginal_fee * max(actions, _GRACE_ACTIONS):
             await show_warning(
                 "fee_over_threshold", TR.bitcoin__unusually_high_fee, self._format(fee)
             )

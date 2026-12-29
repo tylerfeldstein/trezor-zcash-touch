@@ -48,14 +48,15 @@ if SIGNATURES_DIR:
 
 # What has to be on the screens, in this order. Nothing else may be confirmed.
 EXPECTED = {
-    "send": ["FOREIGN", "0.004 ZEC", "Thanks for the coffee", "0.0041 ZEC"],
+    "send": ["FOREIGN", "0.004 ZEC", "Thanks for the coffee", "0.00402 ZEC"],
+    "send_nu6_3": ["FOREIGN", "0.004 ZEC", "0.0041 ZEC"],
     "send_nu7": ["FOREIGN", "0.004 ZEC", "0.0041 ZEC"],
-    "send_unicode_memo": ["FOREIGN", "0.004 ZEC", "636166c3a9", "0.0041 ZEC"],
-    "send_hidden": ["FOREIGN", "0.004 ZEC", "history", "0.0041 ZEC"],
-    "migrate": ["0.0002 ZEC"],
-    "deshield": ["t1", "0.003 ZEC", "0.00315 ZEC"],
-    "shield": ["0.0002 ZEC"],
-    "mixed": ["0.0002 ZEC"],
+    "send_unicode_memo": ["FOREIGN", "0.004 ZEC", "636166c3a9", "0.00402 ZEC"],
+    "send_hidden": ["FOREIGN", "0.004 ZEC", "history", "0.00402 ZEC"],
+    "migrate": ["0.00004 ZEC"],
+    "deshield": ["t1", "0.003 ZEC", "0.00303 ZEC"],
+    "shield": ["0.00004 ZEC"],
+    "mixed": ["0.00004 ZEC"],
 }
 FOREIGN_ADDRESS = "u1qne4zajqqedjz599jp977y2rgecqtrygjxuj03c04r5q2v6qk5p7fnv9xwvzkqnau3067070smaan33ly70su6cry8lfxl4crgqxkt5r"
 
@@ -144,7 +145,7 @@ def test_largest(session: Session):
     signatures = _sign(session, tx, screens)
     # address, amount and memo of each payment, and the total
     assert len(screens) == 25 * 3 + 1
-    assert _compact("0.1025 ZEC") in screens[-1]
+    assert _compact("0.1005 ZEC") in screens[-1]
     assert [s.index for s in signatures] == [
         i for i, action in enumerate(tx["ironwood"]) if action["spend"] is not None
     ]
@@ -175,7 +176,7 @@ def _lower_amount(tx):
 
 
 def _hide_as_change(tx):
-    change = next(a for a in tx["ironwood"] if a["amount"] == 590_000)
+    change = next(a for a in tx["ironwood"] if a["amount"] == 598_000)
     _paid(tx)["recipient"] = change["recipient"]
 
 
@@ -322,9 +323,9 @@ def test_transparent_output_amount(session: Session):
     _sign(session, tx, screens)
     assert len(screens) == 4
     assert _compact("0.00001 ZEC") in screens[1]
-    assert "Unusuallyhigh" in screens[2] and _compact("0.00314 ZEC") in screens[2]
-    assert _compact("0.00315 ZEC") in screens[3]
-    assert _compact("0.00314 ZEC") in screens[3]
+    assert "Unusuallyhigh" in screens[2] and _compact("0.00302 ZEC") in screens[2]
+    assert _compact("0.00303 ZEC") in screens[3]
+    assert _compact("0.00302 ZEC") in screens[3]
 
     tx["outputs"][0]["amount"] = 1_000_000
     with pytest.raises(TrezorFailure, match="exceed inputs"):
