@@ -8,13 +8,13 @@
 <a href="https://buymeacoffee.com/tylerfeldstein" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Buy%20me%20a-coffee-ffdd00?logo=buymeacoffee&amp;logoColor=black" alt="Buy me a coffee"></a>
 [![Hire me](https://img.shields.io/badge/hire-me-0a7ea4)](https://tylerfeldstein.us)
 
-<img src="zcash-touch/docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
-&nbsp;&nbsp;
 <img src="zcash-touch/docs/images/zcash.gif" width="250" alt="Opening a shielded Zcash address">
 &nbsp;&nbsp;
-<img src="zcash-touch/docs/images/send.gif" width="250" alt="Checking a shielded payment">
+<img src="zcash-touch/docs/images/vizor-send.gif" width="250" alt="Checking a shielded payment from the Vizor wallet">
+&nbsp;&nbsp;
+<img src="zcash-touch/docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
 
-[Quick start](#quick-start) · [Guides](#guides) · [How it works](zcash-touch/docs/guides/06-how-it-works.md) · [All documentation](zcash-touch/docs/README.md) · [Donate](#donate)
+[What it looks like](#what-it-looks-like) · [Apps](#apps) · [Quick start](#quick-start) · [Guides](#guides) · [How it works](zcash-touch/docs/guides/06-how-it-works.md) · [All documentation](zcash-touch/docs/README.md) · [Donate](#donate)
 
 </div>
 
@@ -26,6 +26,36 @@ This is an unofficial modification of [Trezor's open-source firmware](https://gi
 
 ## What it looks like
 
+### Receive shielded Zcash
+
+Private addresses on the device itself, with a new one for every sender.
+
+| Pick an account | Scan | Compare the text |
+| :---: | :---: | :---: |
+| <img src="zcash-touch/docs/images/zcash.png" width="180" alt="Shielded and transparent Zcash accounts"> | <img src="zcash-touch/docs/images/zcash-qr.png" width="180" alt="QR code of a shielded address"> | <img src="zcash-touch/docs/images/zcash-address.png" width="180" alt="Shielded address as text"> |
+
+### Send shielded Zcash
+
+The device checks the hidden parts of the transaction, then shows what they contain.
+
+| Recipient | Amount | Memo | Total and fee |
+| :---: | :---: | :---: | :---: |
+| <img src="zcash-touch/docs/images/vizor-send-address.png" width="180" alt="Shielded address of the recipient"> | <img src="zcash-touch/docs/images/vizor-send-amount.png" width="180" alt="Amount"> | <img src="zcash-touch/docs/images/vizor-send-memo.png" width="180" alt="Memo"> | <img src="zcash-touch/docs/images/vizor-send-total.png" width="180" alt="Total and fee, hold to sign"> |
+
+### Use it with a wallet app
+
+Turn on Vizor mode once. After that, [Vizor](https://vizor.cash) finds the device over USB.
+
+| | 1. Pick Vizor mode | 2. Turn it on | 3. Add the account |
+| :---: | :---: | :---: | :---: |
+| <img src="zcash-touch/docs/images/vizor.gif" width="180" alt="Turning on Vizor mode and adding an account"> | <img src="zcash-touch/docs/images/vizor-menu.png" width="180" alt="Vizor mode at the end of the list of wallets"> | <img src="zcash-touch/docs/images/vizor-turn-on.png" width="180" alt="Question before Vizor mode is turned on"> | <img src="zcash-touch/docs/images/vizor-add-account.png" width="180" alt="Question before the viewing key is shared"> |
+
+### Know where your coins go
+
+| Shield, or move to the newest pool | Withdraw to your own public address | Pay a public address |
+| :---: | :---: | :---: |
+| <img src="zcash-touch/docs/images/vizor-move-total.png" width="180" alt="Moving own coins, only the fee leaves the wallet"> | <img src="zcash-touch/docs/images/vizor-own-address.png" width="180" alt="The device recognizes a public address of the same wallet"> | <img src="zcash-touch/docs/images/deshield-address.png" width="180" alt="Paying a transparent address of somebody else"> |
+
 ### Receive any coin
 
 | Pick a coin | Pick an account | Scan | Compare the text |
@@ -34,17 +64,36 @@ This is an unofficial modification of [Trezor's open-source firmware](https://gi
 
 Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar, Tron and Ravencoin.
 
-### Send shielded Zcash
+### Open a hidden wallet
 
-| Recipient | Amount | Memo | Total and fee |
-| :---: | :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/send-address.png" width="180" alt="Shielded address of the recipient"> | <img src="zcash-touch/docs/images/send-amount.png" width="180" alt="Amount"> | <img src="zcash-touch/docs/images/send-memo.png" width="180" alt="Memo"> | <img src="zcash-touch/docs/images/send-total.png" width="180" alt="Total and fee, hold to sign"> |
+| | Pick the wallet | Type the passphrase on the device |
+| :---: | :---: | :---: |
+| <img src="zcash-touch/docs/images/passphrase.gif" width="180" alt="Opening a passphrase wallet"> | <img src="zcash-touch/docs/images/wallet-choice.png" width="180" alt="Standard or passphrase wallet"> | <img src="zcash-touch/docs/images/passphrase.png" width="180" alt="Keyboard for the passphrase"> |
 
 ### Get warned
 
 | High fee | Payment you could not find again | Backup too short |
 | :---: | :---: | :---: |
 | <img src="zcash-touch/docs/images/warning-fee.png" width="180" alt="Warning about a high fee"> | <img src="zcash-touch/docs/images/warning-hidden.png" width="180" alt="Warning about a hidden payment"> | <img src="zcash-touch/docs/images/refused-20-words.png" width="180" alt="Shielded Zcash refused with a 20-word backup"> |
+
+## Apps
+
+| App | For | Connection |
+| --- | --- | --- |
+| [Vizor](https://vizor.cash) | Shielded Zcash: balance, receive, send, shield | USB, on macOS, Windows and Linux. [Guide](zcash-touch/docs/guides/07-vizor.md) |
+| `trezorctl` and `zcash-bridge` | Shielded Zcash from the command line | USB or Bluetooth. [Guide](zcash-touch/docs/guides/03-send-zcash.md) |
+| [Trezor Suite](https://trezor.io/trezor-suite) | Everything the stock firmware does | USB or Bluetooth |
+| MetaMask, Rabby, Exodus, Backpack and [others](https://trezor.io/third-party-wallet-apps) | Ethereum, Solana and more | As with the stock firmware |
+
+```mermaid
+flowchart LR
+    V[Vizor] -- "USB, Vizor mode" --> D
+    T[trezorctl + zcash-bridge] -- "USB or Bluetooth" --> D
+    S[Trezor Suite and other apps] -- "USB or Bluetooth" --> D
+    D[Safe 7: check, show, sign]
+```
+
+[Which app for what](zcash-touch/docs/guides/08-apps.md) has the details, and what does not work.
 
 ## Compared with the stock firmware
 
@@ -92,6 +141,7 @@ Never type a real seed into the emulator.
 | [5. Warnings](zcash-touch/docs/guides/05-warnings.md) | What each warning means and what to do |
 | [6. How it works](zcash-touch/docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
 | [7. Use the Vizor wallet](zcash-touch/docs/guides/07-vizor.md) | A wallet app for shielded Zcash, over USB |
+| [8. Which app for what](zcash-touch/docs/guides/08-apps.md) | Apps which work with this firmware |
 | [Installing on your Safe 7](zcash-touch/docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
 
 ## Staying up to date
@@ -162,4 +212,4 @@ Built on [Trezor's firmware](https://github.com/trezor/trezor-firmware). The Zca
 
 Released under [GPL-3.0](COPYING), like most of the firmware. [Licenses](zcash-touch/docs/05-maintenance/03-licenses.md) lists every part.
 
-This project is not affiliated with, endorsed by or supported by Trezor, SatoshiLabs or the Zcash organizations. Trezor and Zcash are trademarks of their owners, named here only to say what this runs on and works with. Please do not report problems with this firmware to them.
+This project is not affiliated with, endorsed by or supported by Trezor, SatoshiLabs, Ledger, Vizor or the Zcash organizations. Trezor, Ledger and Zcash are trademarks of their owners, named here only to say what this runs on and works with. Please do not report problems with this firmware to them.

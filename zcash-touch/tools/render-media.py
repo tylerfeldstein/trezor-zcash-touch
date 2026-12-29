@@ -12,7 +12,7 @@ MARGIN = 22
 RADIUS = 46
 SMOOTH = 4
 # scenes which also become an animation
-GIFS = ("wallets", "zcash", "send", "passphrase")
+GIFS = ("wallets", "zcash", "send", "passphrase", "vizor", "vizor-send")
 SHOT_MS = 1500
 STEP_MS = 280
 
@@ -56,9 +56,7 @@ def gif(scene: Path, shots: list, out: Path) -> None:
         flat = Image.new("RGB", framed.size, (13, 17, 23))
         flat.paste(framed, (0, 0), framed)
         images.append(flat.quantize(128, dither=Image.Dither.NONE))
-    images[0].save(
-        out, save_all=True, append_images=images[1:], duration=times, loop=0
-    )
+    images[0].save(out, save_all=True, append_images=images[1:], duration=times, loop=0)
 
 
 def main(raw: Path, out: Path) -> None:

@@ -20,6 +20,16 @@ from ...common import COMMON_FIXTURES_DIR, MNEMONIC_SLIP39_BASIC_20_3of6
 from ..common import CommonPass
 from ..test_passphrase_bde import enter_passphrase, input_passphrase
 from .common import open_device_menu
+from .ledger import LedgerClient
+from .test_vizor import (
+    EXPECTED,
+    Background,
+    _port,
+    _send_all,
+    _switch,
+    _transaction,
+    _viewing_key_request,
+)
 from .test_wallets import _select
 
 if TYPE_CHECKING:
@@ -96,6 +106,71 @@ def test_zcash(device_handler: "BackgroundDeviceHandler"):
     debug.click(debug.screen_buttons.cancel())
     debug.synchronize_at("TextScreen")
     scene.shot("zcash-address")
+
+
+@pytest.mark.setup_client(mnemonic=WORDS_24)
+def test_vizor_mode(device_handler: "BackgroundDeviceHandler"):
+    debug = device_handler.debuglink()
+    open_device_menu(debug)
+    scene = Scene(debug, "vizor")
+    _select(debug, "Wallets")
+    scene.shot("_vizor-coins")
+    for _ in range(9):
+        debug.swipe_up()
+    scene.shot("vizor-menu")
+    _select(debug, "Vizor mode")
+    scene.shot("vizor-turn-on")
+    debug.press_yes()
+    debug.synchronize_at("Homescreen")
+    ledger = LedgerClient(_port(device_handler))
+    host = Background(lambda: ledger.call(0x50, data=_viewing_key_request()))
+    host.wait_for(debug, "see all payments")
+    scene.shot("vizor-add-account")
+    debug.press_yes()
+    host.wait()
+    ledger.close()
+
+
+@pytest.mark.setup_client(mnemonic=WORDS_12)
+@pytest.mark.parametrize(
+    "scene_name, vector, names",
+    [
+        (
+            "vizor-send",
+            "send",
+            [
+                "vizor-send-address",
+                "vizor-send-amount",
+                "vizor-send-memo",
+                "vizor-send-total",
+            ],
+        ),
+        (
+            "vizor-withdraw",
+            "withdraw",
+            ["vizor-own-address", "_withdraw-amount", "_withdraw-total"],
+        ),
+        ("vizor-migrate", "migrate", ["vizor-move-total"]),
+    ],
+)
+def test_vizor_send(
+    device_handler: "BackgroundDeviceHandler",
+    scene_name: str,
+    vector: str,
+    names: list[str],
+):
+    debug = device_handler.debuglink()
+    _switch(debug)
+    ledger = LedgerClient(_port(device_handler))
+    scene = Scene(debug, scene_name)
+    commands, _ = _transaction(vector)
+    host = Background(lambda: _send_all(ledger, commands))
+    for name, text in zip(names, EXPECTED[vector]):
+        host.wait_for(debug, text)
+        scene.shot(name)
+        debug.press_yes(wait=False)
+    host.wait()
+    ledger.close()
 
 
 @pytest.mark.setup_client(mnemonic=WORDS_24)
