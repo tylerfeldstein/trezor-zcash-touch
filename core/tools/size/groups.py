@@ -67,6 +67,7 @@ def _categories_func(row: DataRow) -> str | None:
                 "src/apps/tron/",
                 "src/apps/ripple/",
                 "src/apps/zcash/",
+                "src/apps/vizor/",
             )
         ),
         "Other apps": lambda row: row.source_definition.startswith("src/apps/"),

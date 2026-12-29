@@ -168,11 +168,35 @@ static secbool usb_webauthn_iface_init(uint8_t *iface_num) {
       0xc0,              // END_COLLECTION
   };
 
+  // Replaces the FIDO interface in Ledger mode. Same reports, only the usage
+  // differs.
+  static const uint8_t ledger_report_map[] = {
+      0x06, 0xa0, 0xff,  // USAGE_PAGE (vendor defined)
+      0x09, 0x01,        // USAGE (vendor defined)
+      0xa1, 0x01,        // COLLECTION (Application)
+      0x09, 0x03,        //  USAGE (vendor defined)
+      0x15, 0x00,        //  LOGICAL_MINIMUM (0)
+      0x26, 0xff, 0x00,  //  LOGICAL_MAXIMUM (255)
+      0x75, 0x08,        //  REPORT_SIZE (8)
+      0x95, 0x40,        //  REPORT_COUNT (64)
+      0x81, 0x08,        //  INPUT (Data,Var,Wrap)
+      0x09, 0x04,        //  USAGE (vendor defined)
+      0x15, 0x00,        //  LOGICAL_MINIMUM (0)
+      0x26, 0xff, 0x00,  //  LOGICAL_MAXIMUM (255)
+      0x75, 0x08,        //  REPORT_SIZE (8)
+      0x95, 0x40,        //  REPORT_COUNT (64)
+      0x91, 0x08,        //  OUTPUT (Data,Var,Wrap)
+      0xc0,              // END_COLLECTION
+  };
+
+  _Static_assert(sizeof(ledger_report_map) == sizeof(webauthn_report_map));
+
   static uint8_t webauthn_iface_buffer[USB_PACKET_LEN];
 
   const usb_hid_info_t webauthn_iface = {
       .handle = SYSHANDLE_USB_WEBAUTHN,
       .report_desc = webauthn_report_map,
+      .ledger_report_desc = ledger_report_map,
       .report_desc_len = sizeof(webauthn_report_map),
       .rx_buffer = webauthn_iface_buffer,
       .max_packet_len = sizeof(webauthn_iface_buffer),

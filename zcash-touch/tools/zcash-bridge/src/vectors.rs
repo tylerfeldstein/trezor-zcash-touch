@@ -15,11 +15,14 @@ use orchard::value::NoteValue;
 use orchard::{Address, Note};
 use pczt::roles::creator::Creator;
 use pczt::roles::io_finalizer::IoFinalizer;
+use pczt::roles::signer::Signer;
 use pczt::roles::updater::Updater;
 use pczt::Pczt;
 use rand::{rand_core::UnwrapErr, rngs::SysRng};
 use zcash_keys::address::UnifiedAddress;
-use zcash_keys::keys::transparent::{AccountPrivKey, IncomingViewingKey};
+use zcash_keys::keys::transparent::{
+    AccountPrivKey, IncomingViewingKey, NonHardenedChildIndex, TransparentKeyScope,
+};
 use zcash_keys::keys::UnifiedFullViewingKey;
 use zcash_primitives::transaction::builder::{BuildConfig, Builder, BundlePadding, PcztResult};
 use zcash_primitives::transaction::fees::zip317;
@@ -249,6 +252,128 @@ fn shield(setup: &Setup, mixed: bool) -> Result<Pczt> {
         .finish())
 }
 
+/// First public address of the account, and what a wallet knows about it.
+fn own_public_address(
+    setup: &Setup,
+    scope: TransparentKeyScope,
+) -> Result<(secp256k1::PublicKey, TransparentAddress, Bip32Derivation)> {
+    let index = NonHardenedChildIndex::ZERO;
+    let pubkey = AccountPrivKey::from_seed(&MAIN_NETWORK, &setup.seed, AccountId::ZERO)
+        .map_err(|e| anyhow!("{e:?}"))?
+        .derive_secret_key(scope, index)
+        .map_err(|e| anyhow!("{e:?}"))?
+        .public_key();
+    let scope = if scope == TransparentKeyScope::EPHEMERAL {
+        2
+    } else {
+        0
+    };
+    let account = [44, 133, 0].map(|i| ChildIndex::hardened(i).index());
+    let path = [account.as_slice(), &[scope, index.index()]].concat();
+    let derivation = Bip32Derivation::parse([0; 32], path).map_err(|e| anyhow!("{e:?}"))?;
+    Ok((pubkey, TransparentAddress::from_pubkey(&pubkey), derivation))
+}
+
+/// Move coins from the Ironwood pool to a public address of the same account.
+fn withdraw(setup: &Setup, scope: TransparentKeyScope) -> Result<Pczt> {
+    let fvk = &setup.fvk;
+    let (pubkey, address, derivation) = own_public_address(setup, scope)?;
+    let coin = received(
+        fvk.address_at(0u32, Scope::External),
+        1_000_000,
+        NoteVersion::V3,
+    );
+    let mut builder = builder(NU8_HEIGHT, None, Some(&coin));
+    builder.add_ironwood_spend::<Fee>(fvk.clone(), coin.0, coin.1)?;
+    builder.add_transparent_output(&address, zat(300_000))?;
+    builder.add_ironwood_output::<Fee>(
+        Some(fvk.to_ovk(Scope::Internal)),
+        fvk.address_at(0u32, Scope::Internal),
+        zat(700_000 - fee(NU8_HEIGHT, 3)),
+        MemoBytes::empty(),
+    )?;
+    let pczt = finalize(builder)?;
+    if scope == TransparentKeyScope::EPHEMERAL {
+        // Vizor does not tell the device that a short-lived address is its own.
+        return Ok(pczt);
+    }
+    Ok(Updater::new(pczt)
+        .map_err(|e| anyhow!("{e:?}"))?
+        .update_transparent_with(|mut bundle| {
+            bundle.update_output_with(0, |mut output| {
+                output.set_bip32_derivation(pubkey.serialize(), derivation);
+                Ok(())
+            })
+        })
+        .map_err(|e| anyhow!("{e:?}"))?
+        .finish())
+}
+
+/// Second step of paying an address which accepts only transparent coins (ZIP 320). The
+/// first one moved the coins to a short-lived public address of the wallet.
+fn pay_from_public_address(setup: &Setup) -> Result<Pczt> {
+    let (pubkey, address, derivation) = own_public_address(setup, TransparentKeyScope::EPHEMERAL)?;
+    let mut builder = builder(NU8_HEIGHT, None, None);
+    builder.add_transparent_p2pkh_input(
+        pubkey,
+        OutPoint::new([4; 32], 0),
+        TxOut::new(zat(300_000), address.script().into()),
+    )?;
+    builder.add_transparent_output(
+        &TransparentAddress::PublicKeyHash([7; 20]),
+        zat(300_000 - fee(NU8_HEIGHT, 2)),
+    )?;
+    Ok(Updater::new(finalize(builder)?)
+        .map_err(|e| anyhow!("{e:?}"))?
+        .update_transparent_with(|mut bundle| {
+            bundle.update_input_with(0, |mut input| {
+                input.set_bip32_derivation(pubkey.serialize(), derivation);
+                Ok(())
+            })
+        })
+        .map_err(|e| anyhow!("{e:?}"))?
+        .finish())
+}
+
+/// Add what a wallet knows, and tells the device: which account owns the spent notes, and
+/// the address entered by the user.
+fn annotate(pczt: Pczt, foreign: Address, entered: &str) -> Result<Pczt> {
+    let update = |mut bundle: orchard::pczt::Updater<'_>| {
+        let actions: Vec<(bool, bool)> = bundle
+            .bundle()
+            .actions()
+            .iter()
+            .map(|action| {
+                (
+                    action.spend().value().is_some_and(|v| v.inner() != 0),
+                    *action.output().recipient() == Some(foreign),
+                )
+            })
+            .collect();
+        for (index, (is_spend, is_payment)) in actions.into_iter().enumerate() {
+            bundle.update_action_with(index, |mut action| {
+                if is_spend {
+                    let path = [32, 133, 0].map(|i| ChildIndex::hardened(i).index());
+                    let derivation = orchard::pczt::Zip32Derivation::parse([0; 32], path.to_vec());
+                    action.set_spend_zip32_derivation(derivation.expect("valid path"));
+                }
+                if is_payment {
+                    action.set_output_user_address(entered.to_owned());
+                }
+                Ok(())
+            })?;
+        }
+        Ok(())
+    };
+    Ok(Updater::new(pczt)
+        .map_err(|e| anyhow!("{e:?}"))?
+        .update_orchard_with(update)
+        .map_err(|e| anyhow!("{e:?}"))?
+        .update_ironwood_with(update)
+        .map_err(|e| anyhow!("{e:?}"))?
+        .finish())
+}
+
 pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
     let setup = Setup {
         seed: seed.to_vec(),
@@ -257,7 +382,38 @@ pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
             .1
             .address_at(0u32, Scope::External),
     };
-    fs::create_dir_all(dir)?;
+    let vizor = Path::new(dir).join("vizor");
+    fs::create_dir_all(&vizor)?;
+    let entered = UnifiedAddress::from_receivers(
+        Some(setup.foreign),
+        None,
+        Some(TransparentAddress::PublicKeyHash([7; 20])),
+        None,
+        None,
+    )
+    .expect("has a shielded receiver")
+    .encode(&MAIN_NETWORK);
+    fs::write(vizor.join("entered_address"), &entered)?;
+    let write_vizor = |name: &str, pczt: Pczt| -> Result<()> {
+        let pczt = annotate(pczt, setup.foreign, &entered)?;
+        let sighash = Signer::new(pczt.clone(), zcash_protocol::consensus::NetworkType::Main)
+            .map_err(|e| anyhow!("{e:?}"))?
+            .shielded_sighash()
+            .map_err(|e| anyhow!("{e:?}"))?;
+        fs::write(
+            vizor.join(name).with_extension("sighash"),
+            hex::encode(sighash),
+        )?;
+        let bytes = pczt.serialize().map_err(|e| anyhow!("{e:?}"))?;
+        Ok(fs::write(vizor.join(name).with_extension("pczt"), bytes)?)
+    };
+    write_vizor("withdraw", withdraw(&setup, TransparentKeyScope::EXTERNAL)?)?;
+    write_vizor(
+        "tex_first",
+        withdraw(&setup, TransparentKeyScope::EPHEMERAL)?,
+    )?;
+    write_vizor("tex_second", pay_from_public_address(&setup)?)?;
+
     for (name, pczt) in [
         (
             "send",
@@ -281,8 +437,9 @@ pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
             path.with_extension("json"),
             serde_json::to_string_pretty(&tx)?,
         )?;
-        let bytes = pczt.serialize().map_err(|e| anyhow!("{e:?}"))?;
+        let bytes = pczt.clone().serialize().map_err(|e| anyhow!("{e:?}"))?;
         fs::write(path.with_extension("pczt"), bytes)?;
+        write_vizor(name, pczt)?;
         println!("{name}");
     }
     Ok(())

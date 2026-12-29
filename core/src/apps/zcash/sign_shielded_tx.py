@@ -33,11 +33,14 @@ if TYPE_CHECKING:
 # Shielded v6 transactions exist since NU6.3 and stay valid in NU7 and NU8 (ZIP 280).
 # A later upgrade may change the format, so it has to be added here explicitly.
 _BRANCH_NU8 = const(0x42E1_3092)
-_BRANCH_IDS = (0x37A5_165B, 0x7719_0AD9, _BRANCH_NU8)
+BRANCH_IDS = (0x37A5_165B, 0x7719_0AD9, _BRANCH_NU8)
 _MAX_MONEY = const(21_000_000 * 100_000_000)
-_MAX_ITEMS = const(50)  # all kinds together
+MAX_ITEMS = const(50)  # all kinds together
 _MAX_ADDRESS_INDEX = const(1_000_000)
 _FLAG_CROSS_ADDRESS = const(0b100)
+# The last one is for the short-lived addresses of ZIP 320. An app needs them to pay an
+# address which accepts only transparent coins.
+_PATTERN_INPUT = "m/44'/coin_type'/account'/[0,1,2]/address_index"
 
 # ZIP 317, reduced by ZIP 2009 between NU7 and NU8
 _MARGINAL_FEE = const(1_000)
@@ -69,7 +72,7 @@ async def sign_shielded_tx(msg: ZcashSignShieldedTx) -> ZcashSignedShieldedTx:
 
     _check_header(msg)
     with await get_keychain(msg.coin_name, msg.account) as keychain:
-        with _transparent_keychain(keychain) as transparent_keychain:
+        with get_transparent_keychain(keychain) as transparent_keychain:
             signer = Signer(msg, keychain, transparent_keychain)
             await signer.load()
             await signer.confirm()
@@ -77,13 +80,13 @@ async def sign_shielded_tx(msg: ZcashSignShieldedTx) -> ZcashSignedShieldedTx:
 
 
 def _check_header(msg: ZcashSignShieldedTx) -> None:
-    if msg.branch_id not in _BRANCH_IDS:
+    if msg.branch_id not in BRANCH_IDS:
         raise DataError("Unsupported consensus branch")
     if msg.orchard_count + msg.ironwood_count == 0:
         raise DataError("No shielded actions")
     if (
         msg.inputs_count + msg.outputs_count + msg.orchard_count + msg.ironwood_count
-        > _MAX_ITEMS
+        > MAX_ITEMS
     ):
         raise DataError("Transaction is too large")
     # The higher bits are reserved and have to be zero.
@@ -91,11 +94,11 @@ def _check_header(msg: ZcashSignShieldedTx) -> None:
         raise DataError("Invalid flags")
 
 
-def _transparent_keychain(keychain: ShieldedKeychain) -> Keychain:
+def get_transparent_keychain(keychain: ShieldedKeychain) -> Keychain:
     from apps.common.keychain import Keychain
-    from apps.common.paths import PATTERN_BIP44, PathSchema
+    from apps.common.paths import PathSchema
 
-    schema = PathSchema.parse(PATTERN_BIP44, keychain.coin.slip44)
+    schema = PathSchema.parse(_PATTERN_INPUT, keychain.coin.slip44)
     return Keychain(keychain.seed, "secp256k1", [schema])
 
 
@@ -132,6 +135,8 @@ class Signer:
         self.total_in = 0
         self.total_out = 0
         self.total_change = 0
+        # pools in which a note was sent to another address
+        self.cross_address: set[ZcashTxItemType] = set()
 
         self.progress = progress("Checking transaction...")
         self.steps = (
@@ -139,7 +144,7 @@ class Signer:
         )
         self.step = 0
 
-    def _advance(self) -> None:
+    def advance(self) -> None:
         import gc
 
         # Without this, what we keep ends up scattered between garbage. In a large
@@ -163,12 +168,12 @@ class Signer:
         self.progress.report(0)
         for index in range(tx.inputs_count):
             request = ZcashTxItemRequest(type=ZcashTxItemType.INPUT, index=index)
-            self._add_input(await call(request, ZcashTransparentInput))
-            self._advance()
+            self.add_input(await call(request, ZcashTransparentInput))
+            self.advance()
         for index in range(tx.outputs_count):
             request = ZcashTxItemRequest(type=ZcashTxItemType.OUTPUT, index=index)
-            self._add_output(await call(request, ZcashTransparentOutput))
-            self._advance()
+            self.add_output(await call(request, ZcashTransparentOutput))
+            self.advance()
         for item_type, count in (
             (ZcashTxItemType.ORCHARD, tx.orchard_count),
             (ZcashTxItemType.IRONWOOD, tx.ironwood_count),
@@ -176,22 +181,35 @@ class Signer:
             for index in range(count):
                 request = ZcashTxItemRequest(type=item_type, index=index)
                 action = await call(request, ZcashAction)
-                self._add_action(item_type, index, action)
-                self._advance()
+                self.add_action(item_type, index, action)
+                self.advance()
+
+        self.check()
+
+    def check(self) -> None:
+        """Checks which need the whole transaction."""
+        # Orchard only lets coins out, or back to the address from which they came. The
+        # network enforces it, but the official crate asks signers to check it as well.
+        for item_type, flags in (
+            (ZcashTxItemType.ORCHARD, self.tx.orchard_flags),
+            (ZcashTxItemType.IRONWOOD, self.tx.ironwood_flags),
+        ):
+            if item_type in self.cross_address and not flags & _FLAG_CROSS_ADDRESS:
+                raise DataError("Pool does not accept payments")
 
         if not self.inputs and not self.spends:
             raise DataError("No input belongs to this account")
         if self.total_in > _MAX_MONEY or self.total_out > self.total_in:
             raise DataError("Outputs exceed inputs")
 
-    def _script_pubkey(self, txi: ZcashTransparentInput) -> AnyBytes:
+    def script_pubkey(self, txi: ZcashTransparentInput) -> AnyBytes:
         from apps.bitcoin.common import ecdsa_hash_pubkey
         from apps.bitcoin.scripts import output_script_p2pkh
 
         node = self.transparent_keychain.derive(txi.address_n)
         return output_script_p2pkh(ecdsa_hash_pubkey(node.public_key(), self.coin))
 
-    def _add_input(self, txi: ZcashTransparentInput) -> None:
+    def add_input(self, txi: ZcashTransparentInput) -> None:
         from apps.common.paths import HARDENED
 
         path = txi.address_n
@@ -200,7 +218,7 @@ class Signer:
             or path[0] != 44 | HARDENED
             or path[1] != self.coin.slip44 | HARDENED
             or path[2] != self.tx.account | HARDENED
-            or path[3] not in (0, 1)
+            or path[3] not in (0, 1, 2)
             or path[4] > _MAX_ADDRESS_INDEX
         ):
             raise DataError("Input does not belong to this account")
@@ -209,21 +227,26 @@ class Signer:
 
         # The signature commits to the amounts, so a false one makes it invalid.
         self.total_in += _check_amount(txi.amount)
-        self.hasher.add_input(txi, self._script_pubkey(txi))
+        self.hasher.add_input(txi, self.script_pubkey(txi))
         self.inputs.append(txi)
 
-    def _add_output(self, txo: ZcashTransparentOutput) -> None:
+    def add_output(
+        self,
+        txo: ZcashTransparentOutput,
+        address: str | None = None,
+        is_own: bool = False,
+    ) -> None:
         self.total_out += _check_amount(txo.amount)
         self.hasher.transparent.add_output(txo, txo.script_pubkey)  # type: ignore [is not assignable to parameter]
         self.payments.append(
             Payment(
-                _transparent_address(txo.script_pubkey, self.coin),
+                address or transparent_address(txo.script_pubkey, self.coin),
                 txo.amount,
-                "Public address",
+                "Public address of this wallet" if is_own else "Public address",
             )
         )
 
-    def _add_action(
+    def add_action(
         self, item_type: ZcashTxItemType, index: int, action: ZcashAction
     ) -> None:
         from .shielded import encode_receiver
@@ -247,7 +270,7 @@ class Signer:
         # Everything used below was sent by the host, and is proved here to match the
         # encoded action, which is what gets signed.
         try:
-            owner, recoverable = trezorzcash.verify_action(
+            owner, recoverable, found_memo = trezorzcash.verify_action(
                 ironwood,
                 self.fvk,
                 action.encoded,
@@ -258,12 +281,12 @@ class Signer:
         except ValueError as e:
             raise DataError(str(e))
 
-        # Orchard only lets coins out, or back to the address from which they came. The
-        # network enforces it, but the official crate asks signers to check it as well.
-        flags = self.tx.ironwood_flags if ironwood else self.tx.orchard_flags
-        if amount and not flags & _FLAG_CROSS_ADDRESS:
-            if spend is None or spend.recipient != action.recipient:
-                raise DataError("Pool does not accept payments")
+        if memo is not None and not memo:
+            # The app did not tell the memo, so it was read from the encrypted note.
+            memo = found_memo
+
+        if amount and (spend is None or spend.recipient != action.recipient):
+            self.cross_address.add(item_type)
 
         pool = self.hasher.ironwood if ironwood else self.hasher.orchard
         pool.add_action(action.encoded, spent, amount)
@@ -371,7 +394,7 @@ class Signer:
 
         signatures: list[ZcashSignature] = []
         for index, txi in enumerate(self.inputs):
-            digest = self.hasher.input_digest(txi, self._script_pubkey(txi))
+            digest = self.hasher.input_digest(txi, self.script_pubkey(txi))
             node = self.transparent_keychain.derive(txi.address_n)
             signatures.append(
                 ZcashSignature(
@@ -380,7 +403,7 @@ class Signer:
                     signature=ecdsa_sign(node, digest),
                 )
             )
-            self._advance()
+            self.advance()
 
         digest = self.hasher.shielded_digest()
         for item_type, index, alpha, rk in self.spends:
@@ -388,12 +411,12 @@ class Signer:
             signatures.append(
                 ZcashSignature(type=item_type, index=index, signature=signature)
             )
-            self._advance()
+            self.advance()
 
         return ZcashSignedShieldedTx(signatures=signatures)
 
 
-def _transparent_address(script_pubkey: AnyBytes, coin: CoinInfo) -> str:
+def transparent_address(script_pubkey: AnyBytes, coin: CoinInfo) -> str:
     from trezor.crypto import base58
 
     from apps.bitcoin.scripts import output_script_p2pkh, output_script_p2sh

@@ -7,7 +7,9 @@ use orchard::note_encryption::{IronwoodDomain, OrchardDomain};
 use orchard::pczt::{Action, Output, Spend};
 use orchard::value::NoteValue;
 use orchard::{Address, Note};
-use zcash_note_encryption::{Domain, NoteEncryption};
+use zcash_note_encryption::{
+    try_output_recovery_with_pkd_esk, Domain, NoteEncryption, ShieldedOutput,
+};
 
 use super::ZcashError;
 
@@ -30,14 +32,23 @@ pub struct SpendData<'a> {
     pub alpha: &'a [u8; 32],
 }
 
+/// What the host says about the memo of an output.
+pub enum MemoClaim<'a> {
+    /// The output contains this memo.
+    Is(&'a Memo),
+    /// The ciphertext is deliberately random. This is allowed only for outputs
+    /// without value.
+    Random,
+    /// Nothing, it has to be read from the ciphertext.
+    Unknown,
+}
+
 /// Opening of the note being created.
 pub struct OutputData<'a> {
     pub recipient: &'a [u8; 43],
     pub value: u64,
     pub rseed: &'a [u8; 32],
-    /// None if the host claims that the ciphertext is deliberately random. This
-    /// is allowed only for outputs without value.
-    pub memo: Option<&'a Memo>,
+    pub memo: MemoClaim<'a>,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -56,6 +67,8 @@ pub struct ActionInfo {
     /// The outgoing ciphertext can be opened by this account, so a wallet
     /// restored from the seed will still show the payment.
     pub recoverable: bool,
+    /// Memo read from the ciphertext, if the host did not say what it is.
+    pub memo: Option<Memo>,
 }
 
 fn take<'a, const N: usize>(data: &mut &'a [u8]) -> Result<&'a [u8; N], ZcashError> {
@@ -170,22 +183,23 @@ pub fn verify_action(
         Some(Scope::Internal) => Owner::Internal,
     };
 
-    let recoverable = match output.memo {
-        Some(memo) => {
-            // The spent nullifier makes the new note unique.
-            let rho = Option::from(Rho::from_bytes(&nullifier.to_bytes()))
-                .ok_or(ZcashError::InvalidEncoding)?;
-            let rseed: RandomSeed = Option::from(RandomSeed::from_bytes(*output.rseed, &rho))
-                .ok_or(ZcashError::InvalidEncoding)?;
-            let note: Note = Option::from(Note::from_parts(
-                recipient,
-                NoteValue::from_raw(output.value),
-                rho,
-                rseed,
-                note_version,
-            ))
-            .ok_or(ZcashError::InvalidEncoding)?;
+    // The spent nullifier makes the new note unique.
+    let rho =
+        Option::from(Rho::from_bytes(&nullifier.to_bytes())).ok_or(ZcashError::InvalidEncoding)?;
+    let rseed: RandomSeed = Option::from(RandomSeed::from_bytes(*output.rseed, &rho))
+        .ok_or(ZcashError::InvalidEncoding)?;
+    let note: Note = Option::from(Note::from_parts(
+        recipient,
+        NoteValue::from_raw(output.value),
+        rho,
+        rseed,
+        note_version,
+    ))
+    .ok_or(ZcashError::InvalidEncoding)?;
 
+    let mut read_memo = None;
+    let is_readable = match output.memo {
+        MemoClaim::Is(memo) => {
             let matches = if ironwood {
                 ciphertext_matches::<IronwoodDomain>(note, memo, epk, enc_ciphertext)
             } else {
@@ -194,20 +208,36 @@ pub fn verify_action(
             if !matches {
                 return Err(ZcashError::CiphertextMismatch);
             }
-
-            [Scope::External, Scope::Internal].into_iter().any(|scope| {
-                matches!(
-                    action.recover_output_with_ovk(&fvk.to_ovk(scope), version),
-                    Ok(Some(_))
-                )
-            })
+            true
         }
-        // Nobody could ever find or spend this note.
-        None if output.value != 0 => return Err(ZcashError::CiphertextMismatch),
-        None => false,
+        MemoClaim::Unknown => {
+            read_memo = if ironwood {
+                decrypt_memo(&IronwoodDomain::for_pczt_action(&action), &note, &action)
+            } else {
+                decrypt_memo(&OrchardDomain::for_pczt_action(&action), &note, &action)
+            };
+            read_memo.is_some()
+        }
+        MemoClaim::Random => false,
     };
+    if !is_readable && output.value != 0 {
+        // Nobody could ever find or spend this note.
+        return Err(ZcashError::CiphertextMismatch);
+    }
 
-    Ok(ActionInfo { owner, recoverable })
+    let recoverable = is_readable
+        && [Scope::External, Scope::Internal].into_iter().any(|scope| {
+            matches!(
+                action.recover_output_with_ovk(&fvk.to_ovk(scope), version),
+                Ok(Some(_))
+            )
+        });
+
+    Ok(ActionInfo {
+        owner,
+        recoverable,
+        memo: read_memo,
+    })
 }
 
 /// Note encryption is deterministic given the note and the memo. Encrypting
@@ -225,4 +255,17 @@ where
     let encryption = NoteEncryption::<D>::new(None, note, *memo);
     D::epk_bytes(encryption.epk()).0 == *epk
         && encryption.encrypt_note_plaintext().as_ref() == enc_ciphertext
+}
+
+/// Open the ciphertext with the secrets of its sender, which follow from the
+/// note. This fails unless the ciphertext is authentic, and the note inside is
+/// the one to which the action commits. The caller has checked that `note` is
+/// that one, too.
+fn decrypt_memo<D>(domain: &D, note: &Note, output: &impl ShieldedOutput<D>) -> Option<Memo>
+where
+    D: Domain<Note = Note, Memo = Memo>,
+{
+    let esk = D::derive_esk(note)?;
+    try_output_recovery_with_pkd_esk(domain, D::get_pk_d(note), esk, output)
+        .map(|(_note, _recipient, memo)| memo)
 }

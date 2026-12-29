@@ -17,6 +17,7 @@ use pczt::Pczt;
 const USAGE: &str = "Usage:
   zcash-bridge export <in.pczt> <account>            JSON for `trezorctl zcash sign-tx`
   zcash-bridge finish <in.pczt> <signatures.json>    signed transaction as hex
+  zcash-bridge complete <signed.pczt>                the same, signatures are in the file
   zcash-bridge vectors <directory> <seed as hex>     test transactions
   zcash-bridge address <seed as hex> <account> <index>
   zcash-bridge check-viewing-key <uview...> <seed as hex> <account>";
@@ -37,6 +38,11 @@ fn main() -> Result<()> {
         ["finish", path, signatures] => {
             let signatures = serde_json::from_str(&fs::read_to_string(signatures)?)?;
             let (txid, tx) = finish::finish(read_pczt(path)?, &signatures)?;
+            eprintln!("txid {txid}");
+            println!("{}", hex::encode(tx));
+        }
+        ["complete", path] => {
+            let (txid, tx) = finish::complete(read_pczt(path)?)?;
             eprintln!("txid {txid}");
             println!("{}", hex::encode(tx));
         }

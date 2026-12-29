@@ -45,7 +45,7 @@ with utils.unimport():
 # start the USB
 import storage.device
 
-usb.bus.open(storage.device.get_device_id())
+usb.bus.open(storage.device.get_device_id(), storage.device.get_vizor_mode())
 
 
 # enable BLE, allow connections

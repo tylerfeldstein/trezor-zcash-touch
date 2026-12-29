@@ -190,7 +190,7 @@ class _ShieldedZcash(Account):
         return shielded.account_path(shielded.by_name("Zcash"), account) + [index]
 
     async def confirm_usable(self, seed: bytes) -> None:
-        from trezor.ui.layouts import show_error_and_raise, show_warning
+        from trezor.ui.layouts import show_error_and_raise
 
         from apps.zcash import shielded
 
@@ -203,11 +203,7 @@ class _ShieldedZcash(Account):
                 "Close",
             )
         if not self.warned and shielded.is_backup_weak():
-            await show_warning(
-                "zcash_backup",
-                "Zcash recommends a 24-word wallet backup for shielded funds. This "
-                "wallet has a shorter one.",
-            )
+            await shielded.warn_if_backup_weak()
             self.warned = True
 
     def describe_path(self, path: list[int]) -> str:

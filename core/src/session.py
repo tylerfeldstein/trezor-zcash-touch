@@ -4,12 +4,19 @@ from trezor import log, loop, utils, wire, workflow
 utils.zero_unused_stack()  # clear the stack between event loop restarts
 
 import apps.base
+import storage.device
 from apps.common import lock_manager
 import usb
 
 apps.base.boot()
 
-if not utils.BITCOIN_ONLY and usb.ENABLE_IFACE_WEBAUTHN:
+if storage.device.get_vizor_mode():
+    import apps.vizor
+
+    # takes the interface of webauthn
+    apps.vizor.boot()
+
+elif not utils.BITCOIN_ONLY and usb.ENABLE_IFACE_WEBAUTHN:
     import apps.webauthn
 
     apps.webauthn.boot()

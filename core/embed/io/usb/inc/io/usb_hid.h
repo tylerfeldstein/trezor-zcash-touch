@@ -29,6 +29,8 @@
 typedef struct {
   syshandle_t handle;
   const uint8_t *report_desc;  // With length of report_desc_len bytes
+  // Used instead of report_desc in Ledger mode. Has the same length, or is NULL.
+  const uint8_t *ledger_report_desc;
   uint8_t *rx_buffer;          // With length of max_packet_len bytes
   uint8_t iface_num;           // Address of this HID interface
 #ifdef TREZOR_EMULATOR

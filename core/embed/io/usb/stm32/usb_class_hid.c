@@ -69,6 +69,7 @@ typedef struct {
   USBD_HandleTypeDef *dev_handle;
   const usb_hid_descriptor_block_t *desc_block;
   const uint8_t *report_desc;
+  const uint8_t *ledger_report_desc;  // used in Ledger mode, may be NULL
   uint8_t *rx_buffer;
   uint8_t ep_in;
   uint8_t ep_out;
@@ -158,6 +159,7 @@ secbool usb_hid_add(const usb_hid_info_t *info) {
   state->handle = info->handle;
   state->desc_block = d;
   state->report_desc = info->report_desc;
+  state->ledger_report_desc = info->ledger_report_desc;
   state->rx_buffer = info->rx_buffer;
   state->ep_in = info->ep_in | USB_EP_DIR_IN;
   state->ep_out = info->ep_out | USB_EP_DIR_OUT;
@@ -294,10 +296,15 @@ static uint8_t usb_hid_class_setup(USBD_HandleTypeDef *dev,
                   MIN_8bits(req->wLength, sizeof(state->desc_block->hid)));
               return USBD_OK;
 
-            case USB_DESC_TYPE_REPORT:
-              USBD_CtlSendData(dev, UNCONST(state->report_desc),
+            case USB_DESC_TYPE_REPORT: {
+              const uint8_t *report_desc = state->report_desc;
+              if (state->ledger_report_desc != NULL && usb_is_ledger_mode()) {
+                report_desc = state->ledger_report_desc;
+              }
+              USBD_CtlSendData(dev, UNCONST(report_desc),
                                MIN_8bits(req->wLength, state->report_desc_len));
               return USBD_OK;
+            }
 
             default:
               USBD_CtlError(dev, req);

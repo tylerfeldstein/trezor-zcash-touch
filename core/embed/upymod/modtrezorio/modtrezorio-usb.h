@@ -54,13 +54,15 @@ static mp_obj_t mod_trezorio_USB_make_new(const mp_obj_type_t *type,
   return MP_OBJ_FROM_PTR(o);
 }
 
-/// def open(self, serial_number: str) -> None:
+/// def open(self, serial_number: str, ledger_mode: bool = False) -> None:
 ///     """
-///     Initializes the USB stack.
+///     Initializes the USB stack. If it is running already, it restarts when
+///     the parameters have changed.
+///
+///     In Ledger mode the FIDO interface is replaced by the one of a Ledger.
 ///     """
-static mp_obj_t mod_trezorio_USB_open(mp_obj_t self,
-                                      mp_obj_t serial_number_obj) {
-  const char *serial_number = get_0str(serial_number_obj, 0, USB_MAX_STR_SIZE);
+static mp_obj_t mod_trezorio_USB_open(size_t n_args, const mp_obj_t *args) {
+  const char *serial_number = get_0str(args[1], 0, USB_MAX_STR_SIZE);
   if (serial_number == NULL) {
     mp_raise_ValueError(MP_ERROR_TEXT("serial_number is invalid"));
   }
@@ -68,6 +70,8 @@ static mp_obj_t mod_trezorio_USB_open(mp_obj_t self,
   usb_start_params_t params = {
       .serial_number = "",
       .usb21_landing = secfalse,
+      .ledger_mode =
+          (n_args > 2 && mp_obj_is_true(args[2])) ? sectrue : secfalse,
   };
 
   strncpy(params.serial_number, serial_number, USB_MAX_STR_SIZE);
@@ -80,8 +84,8 @@ static mp_obj_t mod_trezorio_USB_open(mp_obj_t self,
 
   return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_2(mod_trezorio_USB_open_obj,
-                                 mod_trezorio_USB_open);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(mod_trezorio_USB_open_obj, 2, 3,
+                                           mod_trezorio_USB_open);
 
 /// def close(self) -> None:
 ///     """

@@ -1256,6 +1256,8 @@ impl<'a> MpyBuilder<'a> {
             if cfg!(feature = "layout_eckhart") {
                 // on-device wallet browser, opened from the device menu
                 files.add(src, "apps/wallets/*.py")?;
+                // signs for the Vizor wallet over USB, enabled in the wallet browser
+                files.add(src, "apps/vizor/*.py")?;
             }
             files.add(src, "trezor/enums/Tron*.py")?;
 

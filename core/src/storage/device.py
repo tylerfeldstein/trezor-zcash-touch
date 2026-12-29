@@ -55,6 +55,8 @@ if not utils.BITCOIN_ONLY:
 _DELEGATED_IDENTITY_KEY_ROTATION_INDEX = const(0x26)  # int
 _DISABLE_TAP_TO_WAKE      = const(0x27)  # bool (0x01 or empty)
 _APP_ROOT_PACKET_STATE = const(0x28)  # bytes
+# Far from the keys of the stock firmware, which may add new ones.
+_VIZOR_MODE               = const(0x70)  # bool (0x01 or empty)
 
 
 SAFETY_CHECK_LEVEL_STRICT  : Literal[0] = const(0)
@@ -509,6 +511,19 @@ def get_tap_to_wake() -> bool:
     # Unlike stock firmware, an unset value means disabled, so that the screen does
     # not wake up in a pocket. `set_tap_to_wake(True)` stores an explicit false byte.
     return common.get(_NAMESPACE, _DISABLE_TAP_TO_WAKE, True) == common._FALSE_BYTE
+
+
+def set_vizor_mode(enable: bool) -> None:
+    """
+    Whether the device speaks to the Vizor wallet over USB, instead of Trezor Suite.
+    """
+    common.set_true_or_delete(_NAMESPACE, _VIZOR_MODE, enable, public=True)
+
+
+def get_vizor_mode() -> bool:
+    return utils.USE_ZCASH_SHIELDED and common.get_bool(
+        _NAMESPACE, _VIZOR_MODE, public=True
+    )
 
 
 def set_ble(enable: bool) -> None:

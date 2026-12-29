@@ -88,9 +88,12 @@ class USB:
         """
         """
 
-    def open(self, serial_number: str) -> None:
+    def open(self, serial_number: str, ledger_mode: bool = False) -> None:
         """
-        Initializes the USB stack.
+        Initializes the USB stack. If it is running already, it restarts when
+        the parameters have changed.
+
+        In Ledger mode the FIDO interface is replaced by the one of a Ledger.
         """
 
     def close(self) -> None:

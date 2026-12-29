@@ -32,15 +32,16 @@ def verify_action(
     rcv: AnyBytes,
     spend: tuple[AnyBytes, int, AnyBytes, AnyBytes, AnyBytes] | None,
     output: tuple[AnyBytes, int, AnyBytes, AnyBytes | None],
-) -> tuple[int, bool]:
+) -> tuple[int, bool, bytes | None]:
     """
     Verify that an action commits to the claimed notes, raise ValueError
     if it does not. Return the owner of the output, and whether it can be
-    recovered from the seed.
+    recovered from the seed, and the memo.
     `encoded` is cv_net, nullifier, rk, cmx, epk, enc_ciphertext and
     out_ciphertext. `spend` is (recipient, value, rho, rseed, alpha), or
     None for an action which spends nothing. `output` is (recipient, value,
-    rseed, memo).
+    rseed, memo). The memo is None if the ciphertext is random, and empty
+    if it is not known. It is then read from the ciphertext, and returned.
     """
 
 

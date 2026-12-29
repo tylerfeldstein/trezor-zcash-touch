@@ -1,4 +1,4 @@
-use super::{ActionInfo, Memo, OutputData, Owner, SpendData, ZcashError};
+use super::{ActionInfo, MemoClaim, OutputData, Owner, SpendData, ZcashError};
 use crate::micropython::buffer::get_buffer;
 use crate::micropython::macros::{obj_fn_3, obj_fn_var, obj_module};
 use crate::micropython::map::Map;
@@ -65,10 +65,12 @@ extern "C" fn zcash_verify_action(n_args: usize, args: *const Obj) -> Obj {
                 })
             };
             let [recipient, value, rseed, memo]: [Obj; 4] = util::iter_into_array(args[5])?;
-            let memo: Option<&Memo> = if memo == Obj::const_none() {
-                None
+            let memo = if memo == Obj::const_none() {
+                MemoClaim::Random
+            } else if get_buffer(memo)?.is_empty() {
+                MemoClaim::Unknown
             } else {
-                Some(array(memo)?)
+                MemoClaim::Is(array(memo)?)
             };
             let output = OutputData {
                 recipient: array(recipient)?,
@@ -85,14 +87,21 @@ extern "C" fn zcash_verify_action(n_args: usize, args: *const Obj) -> Obj {
             )
         };
 
-        let ActionInfo { owner, recoverable } =
-            with_alloc(|| super::verify_action(ironwood, fvk, encoded, rcv, spend, output))?;
+        let ActionInfo {
+            owner,
+            recoverable,
+            memo,
+        } = with_alloc(|| super::verify_action(ironwood, fvk, encoded, rcv, spend, output))?;
         let owner = match owner {
             Owner::Foreign => FOREIGN,
             Owner::External => EXTERNAL,
             Owner::Internal => INTERNAL,
         };
-        (Obj::small_int(owner), Obj::from(recoverable)).try_into()
+        let memo = match memo {
+            Some(memo) => memo.as_slice().try_into()?,
+            None => Obj::const_none(),
+        };
+        (Obj::small_int(owner), Obj::from(recoverable), memo).try_into()
     };
     unsafe { util::try_with_args_and_kwargs(n_args, args, &Map::EMPTY, block) }
 }
@@ -157,16 +166,17 @@ pub static mp_module_trezorzcash: Module = obj_module! {
     ///     rcv: AnyBytes,
     ///     spend: tuple[AnyBytes, int, AnyBytes, AnyBytes, AnyBytes] | None,
     ///     output: tuple[AnyBytes, int, AnyBytes, AnyBytes | None],
-    /// ) -> tuple[int, bool]:
+    /// ) -> tuple[int, bool, bytes | None]:
     ///     """
     ///     Verify that an action commits to the claimed notes, raise ValueError
     ///     if it does not. Return the owner of the output, and whether it can be
-    ///     recovered from the seed.
+    ///     recovered from the seed, and the memo.
     ///
     ///     `encoded` is cv_net, nullifier, rk, cmx, epk, enc_ciphertext and
     ///     out_ciphertext. `spend` is (recipient, value, rho, rseed, alpha), or
     ///     None for an action which spends nothing. `output` is (recipient, value,
-    ///     rseed, memo).
+    ///     rseed, memo). The memo is None if the ciphertext is random, and empty
+    ///     if it is not known. It is then read from the ciphertext, and returned.
     ///     """
     Qstr::MP_QSTR_verify_action => obj_fn_var!(6, 6, zcash_verify_action).as_obj(),
 

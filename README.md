@@ -18,10 +18,11 @@
 
 </div>
 
-This is an unofficial modification of [Trezor's open-source firmware](https://github.com/trezor/trezor-firmware), version 2.13.2. It keeps the features of the stock firmware and adds two:
+This is an unofficial modification of [Trezor's open-source firmware](https://github.com/trezor/trezor-firmware), version 2.13.2. It keeps the features of the stock firmware and adds three:
 
 - **Wallets on the device.** Open any of 11 coins on the touchscreen, and show receive addresses with QR codes. No computer needed.
 - **Shielded Zcash.** Private receive addresses, viewing key export, and signing for the Orchard and Ironwood pools. The device checks every part of a transaction before it asks you.
+- **Vizor wallet.** Turn on [Vizor mode](zcash-touch/docs/guides/07-vizor.md), and add the device in the [Vizor](https://vizor.cash) app over USB, as you would add a Ledger.
 
 ## What it looks like
 
@@ -54,6 +55,7 @@ Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar
 | Receive addresses with QR codes, without a computer | – | ✓ |
 | Transparent Zcash | ✓ | ✓ |
 | Shielded Zcash: receive, viewing key, send | – | ✓ |
+| Works with the Vizor wallet over USB | – | [In Vizor mode](zcash-touch/docs/guides/07-vizor.md) |
 | Touching the screen does not wake the device | Has to be turned on | [Default](zcash-touch/docs/02-design/05-sleep.md) |
 | Works with Trezor Suite | ✓ | Suite does not know the shielded part |
 | Signed by Trezor | ✓ | **No** |
@@ -89,6 +91,7 @@ Never type a real seed into the emulator.
 | [4. Passphrase wallets](zcash-touch/docs/guides/04-passphrase.md) | Opening a hidden wallet on the device |
 | [5. Warnings](zcash-touch/docs/guides/05-warnings.md) | What each warning means and what to do |
 | [6. How it works](zcash-touch/docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
+| [7. Use the Vizor wallet](zcash-touch/docs/guides/07-vizor.md) | A wallet app for shielded Zcash, over USB |
 | [Installing on your Safe 7](zcash-touch/docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
 
 ## Staying up to date

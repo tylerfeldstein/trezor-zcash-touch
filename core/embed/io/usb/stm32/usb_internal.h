@@ -116,6 +116,9 @@ typedef struct __attribute__((packed)) {
 // and is aligned to 8-byte boundary.
 void *usb_get_iface_state(uint8_t iface_num, const USBD_ClassTypeDef *class);
 
+// Whether the device was started with `usb_start_params_t.ledger_mode`
+bool usb_is_ledger_mode(void);
+
 // Assigns the concrete class, system handle and its virtual method table to the
 // slot `iface_num`.
 void usb_set_iface_class(uint8_t iface_num, const USBD_ClassTypeDef *class,

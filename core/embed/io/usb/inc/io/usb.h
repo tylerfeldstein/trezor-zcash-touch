@@ -85,6 +85,9 @@ typedef struct {
 typedef struct {
   char serial_number[USB_MAX_STR_SIZE + 1];
   secbool usb21_landing;
+  // Take the vendor ID and the HID interface of a Ledger, for wallets which
+  // support only those devices
+  secbool ledger_mode;
 } usb_start_params_t;
 
 /**

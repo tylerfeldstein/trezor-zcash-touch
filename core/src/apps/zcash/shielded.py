@@ -66,6 +66,17 @@ def is_backup_weak() -> bool:
     return len(secret.split()) < 24
 
 
+async def warn_if_backup_weak() -> None:
+    from trezor.ui.layouts import show_warning
+
+    if is_backup_weak():
+        await show_warning(
+            "zcash_backup",
+            "Zcash recommends a 24-word wallet backup for shielded funds. This "
+            "wallet has a shorter one.",
+        )
+
+
 class ShieldedKeychain:
     """Shielded keys of a wallet. Nothing derived here is stored on the device."""
 
@@ -101,14 +112,21 @@ class ShieldedKeychain:
         fvk = self.full_viewing_key(account)
         return encode_receiver(trezorzcash.address(fvk, index, False), self.coin)
 
-    def unified_viewing_key(self, account: int) -> str:
-        """Unified full viewing key (ZIP 316) of a shielded account."""
+    def unified_viewing_key(
+        self, account: int, transparent_key: bytes | None = None
+    ) -> str:
+        """Unified full viewing key (ZIP 316) of a shielded account.
+
+        `transparent_key` is the chain code and the public key of the transparent
+        account with the same number. Wallets which support both kinds need it.
+        """
         from .unified_addresses import Typecode, encode_items
 
         fvk = self.full_viewing_key(account)
-        return encode_items(
-            {Typecode.ORCHARD: fvk}, _VIEWING_KEY_PREFIXES[self.coin.coin_name]
-        )
+        items = {Typecode.ORCHARD: fvk}
+        if transparent_key is not None:
+            items[Typecode.P2PKH] = transparent_key
+        return encode_items(items, _VIEWING_KEY_PREFIXES[self.coin.coin_name])
 
     def sign(
         self, account: int, alpha: AnyBytes, rk: AnyBytes, sighash: AnyBytes

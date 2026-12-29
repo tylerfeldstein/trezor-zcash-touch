@@ -82,7 +82,12 @@ pub fn finish(pczt: Pczt, signatures: &Value) -> Result<(String, Vec<u8>)> {
             .map_err(|e| anyhow!("{kind} {index}: {e:?}"))?;
     }
 
-    let mut prover = Prover::new(signer.finish()).map_err(|e| anyhow!("{e:?}"))?;
+    complete(signer.finish())
+}
+
+/// Create the proofs of a signed transaction, and extract it.
+pub fn complete(pczt: Pczt) -> Result<(String, Vec<u8>)> {
+    let mut prover = Prover::new(pczt).map_err(|e| anyhow!("{e:?}"))?;
     if prover.requires_orchard_proof() {
         prover = prover
             .create_orchard_proof(UnwrapErr(SysRng), proving_key())

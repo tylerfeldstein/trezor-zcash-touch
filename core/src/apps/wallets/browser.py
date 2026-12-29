@@ -1,6 +1,8 @@
 from typing import TYPE_CHECKING
 
+import storage.device
 import trezorui_api
+from trezor import utils
 from trezor.ui.layouts.common import interact
 from trezor.wire import ActionCancelled
 
@@ -17,19 +19,27 @@ if TYPE_CHECKING:
 
 async def browse() -> None:
     """Entry point: pick a wallet, then a coin, then show receive addresses."""
-    seed = await _select_seed()
+    seed = await select_seed()
     if seed is None:
         return
 
     while True:
-        choice = await _choose("Wallets", accounts.COINS)
+        items = list(accounts.COINS)
+        if utils.USE_ZCASH_SHIELDED:
+            is_enabled = storage.device.get_vizor_mode()
+            items.append(("Vizor mode", "On" if is_enabled else "Off"))
+        choice = await _choose("Wallets", items)
         if choice is None:
             return
+        if choice == len(accounts.COINS):
+            if await _switch_vizor_mode():
+                return
+            continue
         name, ticker = accounts.COINS[choice]
         await _browse_coin(seed, name, ticker)
 
 
-async def _select_seed() -> bytes | None:
+async def select_seed() -> bytes | None:
     """Seed of the standard wallet, or of a passphrase wallet if the user wants one.
 
     The seed of a passphrase wallet is kept only while the browser is open, it is never
@@ -136,6 +146,39 @@ async def _show_address_text(
         br_name="wallets_address",
     ) as layout:
         await interact(layout, None, raise_on_cancel=None)
+
+
+async def _switch_vizor_mode() -> bool:
+    """Returns True if the mode has changed. The event loop is about to restart then."""
+    from trezor.ui.layouts import confirm_action
+
+    from apps import vizor
+
+    enable = not storage.device.get_vizor_mode()
+    if enable:
+        action = (
+            "Use this device in the Vizor wallet? Connect it with a USB cable, and add it "
+            "there as a Ledger."
+        )
+        description = (
+            "Trezor Suite does not find the device over USB in the meantime, and it does "
+            "not work as a security key."
+        )
+    else:
+        action = "Turn off Vizor mode?"
+        description = "Trezor Suite and the security key work over USB again."
+    try:
+        await confirm_action(
+            "vizor_mode",
+            "Vizor mode",
+            action,
+            description,
+            verb="Turn on" if enable else "Turn off",
+        )
+    except ActionCancelled:
+        return False
+    vizor.set_enabled(enable)
+    return True
 
 
 async def _choose(title: str, items: Iterable[tuple[str, str]]) -> int | None:

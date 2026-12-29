@@ -47,6 +47,11 @@
 #error Unable to determine proper USB_PHY_ID to use
 #endif
 
+// Hosts recognize the model by the high byte. This is the one which has a
+// touchscreen, the low byte says that there is a HID and a WebUSB interface.
+#define LEDGER_VENDOR_ID 0x2C97
+#define LEDGER_PRODUCT_ID 0x6011
+
 typedef struct {
   char manufacturer[USB_MAX_STR_SIZE + 1];
   char product[USB_MAX_STR_SIZE + 1];
@@ -95,6 +100,11 @@ typedef struct {
   secbool usb21_enabled;
   secbool usb21_landing;
 
+  // Vendor and product ID given to usb_init()
+  uint16_t vendor_id;
+  uint16_t product_id;
+  secbool ledger_mode;
+
   // Time (in ticks) when we've seen the USB ready last time
   uint32_t ready_time;
   // Set to `sectrue` if the USB stack was ready sinced the last start
@@ -140,8 +150,11 @@ secbool usb_init(const usb_dev_info_t *dev_info) {
   drv->dev_desc.bDeviceSubClass = dev_info->device_subclass;
   drv->dev_desc.bDeviceProtocol = dev_info->device_protocol;
   drv->dev_desc.bMaxPacketSize0 = USB_MAX_EP0_SIZE;
-  drv->dev_desc.idVendor = dev_info->vendor_id;
-  drv->dev_desc.idProduct = dev_info->product_id;
+  drv->vendor_id = dev_info->vendor_id;
+  drv->product_id = dev_info->product_id;
+  drv->ledger_mode = secfalse;
+  drv->dev_desc.idVendor = drv->vendor_id;
+  drv->dev_desc.idProduct = drv->product_id;
   drv->dev_desc.bcdDevice = dev_info->release_num;
   // Index of manufacturer string
   drv->dev_desc.iManufacturer = USBD_IDX_MFC_STR;
@@ -212,10 +225,11 @@ secbool usb_start(const usb_start_params_t *params) {
     // The driver has been started already
     if (params != NULL &&
         (drv->usb21_landing != params->usb21_landing ||
+         drv->ledger_mode != params->ledger_mode ||
          strncmp(drv->str_table.serial_number, params->serial_number,
                  USB_MAX_STR_SIZE) != 0)) {
-      // If the USB 2.1 landing or serial number has changed, we need to stop
-      // and restart the driver.
+      // If the USB 2.1 landing, Ledger mode or serial number has changed, we
+      // need to stop and restart the driver.
       usb_stop();
     } else {
       // The driver is already started and the settings are the same.
@@ -225,6 +239,10 @@ secbool usb_start(const usb_start_params_t *params) {
 
   if (params != NULL) {
     drv->usb21_landing = params->usb21_landing;
+    bool ledger_mode = params->ledger_mode == sectrue;
+    drv->ledger_mode = params->ledger_mode;
+    drv->dev_desc.idVendor = ledger_mode ? LEDGER_VENDOR_ID : drv->vendor_id;
+    drv->dev_desc.idProduct = ledger_mode ? LEDGER_PRODUCT_ID : drv->product_id;
     strncpy(drv->str_table.serial_number, params->serial_number,
             USB_MAX_STR_SIZE);
   }
@@ -262,6 +280,8 @@ secbool usb_start(const usb_start_params_t *params) {
 
   return sectrue;
 }
+
+bool usb_is_ledger_mode(void) { return g_usb_driver.ledger_mode == sectrue; }
 
 void usb_stop(void) {
   usb_driver_t *drv = &g_usb_driver;
