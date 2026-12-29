@@ -1,6 +1,7 @@
 """On-device wallet browser: coin list, receive QR code, next address, address text."""
 
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -123,13 +124,26 @@ def test_matches_host_and_next_address(device_handler: "BackgroundDeviceHandler"
 
 
 @pytest.mark.skipif("SAFE7_SCREENSHOTS" not in os.environ, reason="on demand only")
-def test_screenshots(device_handler: "BackgroundDeviceHandler"):
+@pytest.mark.parametrize("coin, account, address", VECTORS)
+def test_screenshots(
+    device_handler: "BackgroundDeviceHandler", coin: str, account: str, address: str
+):
+    """Record the screens, `tools/check-qr.sh` then decodes the QR codes in them."""
     debug = device_handler.debuglink()
-    debug.start_recording(os.environ["SAFE7_SCREENSHOTS"])
+    out = Path(os.environ["SAFE7_SCREENSHOTS"]) / address
+    out.mkdir(parents=True, exist_ok=True)
+    debug.start_recording(str(out))
     _open_wallets(debug)
-    _select(debug, "Bitcoin")
-    _select(debug, "Taproot")
+    _select(debug, coin)
+    _select(debug, account)
     _qr_text(debug)
-    debug.click(debug.screen_buttons.cancel())  # address as text
+    if coin in ("Bitcoin", "Tron"):
+        debug.click(debug.screen_buttons.cancel())  # address as text
+    else:
+        debug.click(debug.screen_buttons.ok())
     debug.synchronize_at("TextScreen")
+    debug.click(debug.screen_buttons.menu())
+    debug.synchronize_at("VerticalMenuScreen")
+    debug.click(debug.screen_buttons.vertical_menu_items()[0])
+    debug.synchronize_at("QrScreen")  # stock QR screen
     debug.stop_recording()

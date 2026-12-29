@@ -17,12 +17,21 @@ const MAX_DATA: usize = THRESHOLDS_ALPHANUM[THRESHOLDS_ALPHANUM.len() - 1];
 const QR_MAX_VERSION: Version = Version::new(NVERSIONS as u8 - 1);
 const CORNER_RADIUS: u8 = 4;
 
+/// Clear margin required around the symbol by ISO/IEC 18004, in modules.
+const QUIET_ZONE_MODULES: i16 = 4;
+/// Corner radius of the light card, see `Qr::with_card`.
+const CARD_RADIUS: i16 = 12;
+/// Extra margin of the card, so that its rounded corners do not cut into the
+/// quiet zone. A corner of radius `r` removes less than `0.3 * r` per axis.
+const CARD_PADDING: i16 = 4;
+
 const DARK: Color = Color::rgb(0, 0, 0);
 const LIGHT: Color = Color::rgb(0xff, 0xff, 0xff);
 
 pub struct Qr {
     text: String<MAX_DATA>,
     border: i16,
+    card: bool,
     area: Rect,
 }
 
@@ -48,12 +57,21 @@ impl Qr {
         Ok(Self {
             text: s,
             border: 0,
+            card: false,
             area: Rect::zero(),
         })
     }
 
     pub fn with_border(mut self, border: i16) -> Self {
         self.border = border;
+        self
+    }
+
+    /// Draw the code on a light rounded card which fills the whole area. The
+    /// code is scaled so that the quiet zone required by the standard always
+    /// fits on the card, which makes it scannable on a dark screen.
+    pub fn with_card(mut self) -> Self {
+        self.card = true;
         self
     }
 
@@ -100,11 +118,22 @@ impl Component for Qr {
         );
         let qr = unwrap!(qr);
 
-        let scale = (self.area.width().min(self.area.height()) - self.border) / (qr.size() as i16);
-        let side = scale * qr.size() as i16;
+        let modules = qr.size() as i16;
+        let available = self.area.width().min(self.area.height());
+        let scale = if self.card {
+            (available - 2 * CARD_PADDING) / (modules + 2 * QUIET_ZONE_MODULES)
+        } else {
+            (available - self.border) / modules
+        };
+        let side = scale * modules;
         let qr_area = Rect::from_center_and_size(self.area.center(), Offset::uniform(side));
 
-        if self.border > 0 {
+        if self.card {
+            shape::Bar::new(self.area)
+                .with_bg(LIGHT)
+                .with_radius(CARD_RADIUS)
+                .render(target);
+        } else if self.border > 0 {
             shape::Bar::new(qr_area.expand(self.border))
                 .with_bg(LIGHT)
                 .with_radius(i16::from(CORNER_RADIUS) + 1)
