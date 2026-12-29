@@ -20,6 +20,10 @@ if ! git remote get-url upstream >/dev/null 2>&1; then
 fi
 [ "$(git config remote.upstream.url)" = "$url" ] || die "upstream is not $url"
 
+# nor Trezor's version tags
+if ! git describe --tags --match 'core/v*' --abbrev=0 "$ours" >/dev/null 2>&1; then
+  git fetch --quiet --no-tags --recurse-submodules=no upstream 'refs/tags/core/v*:refs/tags/core/v*'
+fi
 base=$(git describe --tags --match 'core/v*' --abbrev=0 "$ours")
 latest=$(git ls-remote --tags --refs upstream 'core/v*' | sed 's|.*refs/tags/||' |
   grep -E '^core/v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
