@@ -4,7 +4,7 @@ set -uo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$SAFE7_ROOT/build"
 log="$SAFE7_ROOT/build/emulator-build.log"
-cd "$SAFE7_ROOT/trezor-firmware"
+cd "$SAFE7_ROOT"
 emu=core/build/artifacts/latest/firmware-emu
 # The build keeps an existing program which is newer, even if it has other options, such as
 # --frozen. Overwriting it in place would also make macOS kill it.

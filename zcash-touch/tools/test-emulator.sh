@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Run pytest suites in parallel, each against its own throwaway Safe 7 emulator.
-#   tools/test-emulator.sh "tests/click_tests/device_menu/test_wallets.py" "tests/device_tests/zcash -k v5"
+#   zcash-touch/tools/test-emulator.sh "tests/click_tests/device_menu/test_wallets.py" "tests/device_tests/zcash -k v5"
 # Each argument is one pytest command line. Logs go to build/test-<n>.log.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$SAFE7_ROOT/build"
-cd "$SAFE7_ROOT/trezor-firmware"
+cd "$SAFE7_ROOT"
 for suite in "$@"; do
   [[ "$suite" == tests/* ]] || { echo "each suite must start with tests/ (got: '$suite')"; exit 2; }
 done

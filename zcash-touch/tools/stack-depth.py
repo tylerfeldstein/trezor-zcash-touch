@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Worst-case stack use of functions in a device ELF, from the call graph.
 
-  tools/stack-depth.py build/device/firmware.elf zcash_verify_action zcash_sign
+  zcash-touch/tools/stack-depth.py build/device/firmware.elf zcash_verify_action zcash_sign
 
 Calls through pointers are not followed, and recursion is counted once.
 """

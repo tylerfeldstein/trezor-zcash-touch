@@ -8,18 +8,18 @@
 <a href="https://buymeacoffee.com/tylerfeldstein" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Buy%20me%20a-coffee-ffdd00?logo=buymeacoffee&amp;logoColor=black" alt="Buy me a coffee"></a>
 [![Hire me](https://img.shields.io/badge/hire-me-0a7ea4)](https://tylerfeldstein.us)
 
-<img src="docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
+<img src="zcash-touch/docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
 &nbsp;&nbsp;
-<img src="docs/images/zcash.gif" width="250" alt="Opening a shielded Zcash address">
+<img src="zcash-touch/docs/images/zcash.gif" width="250" alt="Opening a shielded Zcash address">
 &nbsp;&nbsp;
-<img src="docs/images/send.gif" width="250" alt="Checking a shielded payment">
+<img src="zcash-touch/docs/images/send.gif" width="250" alt="Checking a shielded payment">
 
-[Quick start](#quick-start) · [Guides](#guides) · [How it works](docs/guides/06-how-it-works.md) · [All documentation](docs/README.md) · [Donate](#donate)
+[Quick start](#quick-start) · [Guides](#guides) · [How it works](zcash-touch/docs/guides/06-how-it-works.md) · [All documentation](zcash-touch/docs/README.md) · [Donate](#donate)
 
 </div>
 
 > [!WARNING]
-> **Experimental. Do not use it with real funds.** It has only run on the emulator, never on a real Safe 7, and nobody has audited it independently. No transaction has been sent to a network. See [status and limits](docs/04-security/03-status-and-limits.md).
+> **Experimental. Do not use it with real funds.** It has only run on the emulator, never on a real Safe 7, and nobody has audited it independently. No transaction has been sent to a network. See [status and limits](zcash-touch/docs/04-security/03-status-and-limits.md).
 
 This is an unofficial modification of [Trezor's open-source firmware](https://github.com/trezor/trezor-firmware), version 2.13.2. It keeps the features of the stock firmware and adds two:
 
@@ -32,7 +32,7 @@ This is an unofficial modification of [Trezor's open-source firmware](https://gi
 
 | Pick a coin | Pick an account | Scan | Compare the text |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/images/coins.png" width="180" alt="List of coins"> | <img src="docs/images/bitcoin.png" width="180" alt="Bitcoin account types"> | <img src="docs/images/bitcoin-qr.png" width="180" alt="QR code of a Bitcoin address"> | <img src="docs/images/bitcoin-address.png" width="180" alt="Bitcoin address as text"> |
+| <img src="zcash-touch/docs/images/coins.png" width="180" alt="List of coins"> | <img src="zcash-touch/docs/images/bitcoin.png" width="180" alt="Bitcoin account types"> | <img src="zcash-touch/docs/images/bitcoin-qr.png" width="180" alt="QR code of a Bitcoin address"> | <img src="zcash-touch/docs/images/bitcoin-address.png" width="180" alt="Bitcoin address as text"> |
 
 Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar, Tron and Ravencoin.
 
@@ -40,13 +40,13 @@ Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar
 
 | Recipient | Amount | Memo | Total and fee |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/images/send-address.png" width="180" alt="Shielded address of the recipient"> | <img src="docs/images/send-amount.png" width="180" alt="Amount"> | <img src="docs/images/send-memo.png" width="180" alt="Memo"> | <img src="docs/images/send-total.png" width="180" alt="Total and fee, hold to sign"> |
+| <img src="zcash-touch/docs/images/send-address.png" width="180" alt="Shielded address of the recipient"> | <img src="zcash-touch/docs/images/send-amount.png" width="180" alt="Amount"> | <img src="zcash-touch/docs/images/send-memo.png" width="180" alt="Memo"> | <img src="zcash-touch/docs/images/send-total.png" width="180" alt="Total and fee, hold to sign"> |
 
 ### Get warned
 
 | High fee | Payment you could not find again | Backup too short |
 | :---: | :---: | :---: |
-| <img src="docs/images/warning-fee.png" width="180" alt="Warning about a high fee"> | <img src="docs/images/warning-hidden.png" width="180" alt="Warning about a hidden payment"> | <img src="docs/images/refused-20-words.png" width="180" alt="Shielded Zcash refused with a 20-word backup"> |
+| <img src="zcash-touch/docs/images/warning-fee.png" width="180" alt="Warning about a high fee"> | <img src="zcash-touch/docs/images/warning-hidden.png" width="180" alt="Warning about a hidden payment"> | <img src="zcash-touch/docs/images/refused-20-words.png" width="180" alt="Shielded Zcash refused with a 20-word backup"> |
 
 ## Compared with the stock firmware
 
@@ -64,17 +64,17 @@ Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar
 
 You need a Mac with Apple silicon. No Trezor is required, since everything runs in the emulator.
 
-1. Follow [setup](docs/01-getting-started/01-setup.md) to get the code and the tools.
+1. Follow [setup](zcash-touch/docs/01-getting-started/01-setup.md) to get the code and the tools.
 2. Build the emulator:
 
    ```bash
-   tools/build-emulator.sh
+   zcash-touch/tools/build-emulator.sh
    ```
 
 3. Start it with a public test wallet:
 
    ```bash
-   source tools/env.sh && cd trezor-firmware && ./core/emu.py -s -t
+   source zcash-touch/tools/env.sh && ./core/emu.py -s -t
    ```
 
 4. Tap the bar at the bottom of the homescreen, then **Wallets**.
@@ -85,33 +85,34 @@ Never type a real seed into the emulator.
 
 | Guide | |
 | --- | --- |
-| [1. Browse wallets and receive](docs/guides/01-wallets.md) | Coins, accounts, QR codes, next address |
-| [2. Receive shielded Zcash](docs/guides/02-receive-zcash.md) | Which backup you need, private addresses, viewing key |
-| [3. Send shielded Zcash](docs/guides/03-send-zcash.md) | The whole path from an unsigned to a finished transaction |
-| [4. Passphrase wallets](docs/guides/04-passphrase.md) | Opening a hidden wallet on the device |
-| [5. Warnings](docs/guides/05-warnings.md) | What each warning means and what to do |
-| [6. How it works](docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
-| [Installing on a real device](docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
+| [1. Browse wallets and receive](zcash-touch/docs/guides/01-wallets.md) | Coins, accounts, QR codes, next address |
+| [2. Receive shielded Zcash](zcash-touch/docs/guides/02-receive-zcash.md) | Which backup you need, private addresses, viewing key |
+| [3. Send shielded Zcash](zcash-touch/docs/guides/03-send-zcash.md) | The whole path from an unsigned to a finished transaction |
+| [4. Passphrase wallets](zcash-touch/docs/guides/04-passphrase.md) | Opening a hidden wallet on the device |
+| [5. Warnings](zcash-touch/docs/guides/05-warnings.md) | What each warning means and what to do |
+| [6. How it works](zcash-touch/docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
+| [Installing on a real device](zcash-touch/docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
 
 ## Staying up to date
 
-This follows Trezor's releases. `tools/update-from-trezor.sh` says whether there is a new one, and [merges it](docs/05-maintenance/02-upstream.md).
+This follows Trezor's releases. `zcash-touch/tools/update-from-trezor.sh` says whether there is a new one, and [merges it](zcash-touch/docs/05-maintenance/02-upstream.md).
 
 ## Security
 
 The connected computer is assumed to be hostile. The device recomputes commitments, encrypted notes, fee and digest, and refuses what does not match. Curve arithmetic and signatures come from the official `orchard` crate. We wrote none of our own.
 
-- [Threat model](docs/04-security/01-threat-model.md)
-- [Internal review](docs/04-security/04-review-2026-12-29.md). It does not replace an audit.
-- [How it is tested](docs/01-getting-started/03-testing.md): hostile hosts, malformed data, and transactions checked by the official Zcash verifier
+- [Threat model](zcash-touch/docs/04-security/01-threat-model.md)
+- [Internal review](zcash-touch/docs/04-security/04-review-2026-12-29.md). It does not replace an audit.
+- [How it is tested](zcash-touch/docs/01-getting-started/03-testing.md): hostile hosts, malformed data, and transactions checked by the official Zcash verifier
 
 ## Repository
 
 | Path | Content |
 | --- | --- |
-| `trezor-firmware/` | Submodule: fork of Trezor's firmware, branch `safe7/main` |
-| `tools/` | Scripts to build, test and record, and `zcash-bridge`, the computer's side of shielded signing |
-| `docs/` | [Documentation](docs/README.md), one topic per file |
+| [`zcash-touch/docs/`](zcash-touch/docs/README.md) | Guides and documentation of what we added, one topic per file |
+| `zcash-touch/tools/` | Scripts to build, test and record, and `zcash-bridge`, the computer's side of shielded signing |
+| `core/src/apps/wallets/`, `core/src/apps/zcash/` | The wallet browser and shielded Zcash. [Where the rest is](zcash-touch/docs/02-design/04-code-map.md) |
+| Everything else | Trezor's firmware. Its documentation is in [`docs/`](docs/) |
 
 ## Donate
 
@@ -158,6 +159,6 @@ Better yet, hire me. My hardware wallet is very well protected, mostly because t
 
 Built on [Trezor's firmware](https://github.com/trezor/trezor-firmware). The Zcash cryptography is the [`orchard`](https://github.com/zcash/orchard) crate and its relatives, by the Zcash developers.
 
-The tools and documentation here are released under [GPL-3.0](LICENSE), like most of the firmware. [Licenses](docs/05-maintenance/03-licenses.md) lists every part.
+Released under [GPL-3.0](COPYING), like most of the firmware. [Licenses](zcash-touch/docs/05-maintenance/03-licenses.md) lists every part.
 
 This project is not affiliated with, endorsed by or supported by Trezor, SatoshiLabs or the Zcash organizations. Trezor and Zcash are trademarks of their owners, named here only to say what this runs on and works with. Please do not report problems with this firmware to them.

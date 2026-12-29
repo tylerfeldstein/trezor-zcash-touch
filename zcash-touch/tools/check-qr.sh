@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Record the receive screens and decode every QR code with an independent reader (zbar).
-#   tools/check-qr.sh        needs: brew install zbar
+#   zcash-touch/tools/check-qr.sh        needs: brew install zbar
 # Fails if a code does not decode to the expected published test address.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 out="$SAFE7_ROOT/build/qr"; mkdir -p "$out"
 find "$out" -name '*.png' -delete
-SAFE7_SCREENSHOTS="$out" "$SAFE7_ROOT/tools/test-emulator.sh" \
+SAFE7_SCREENSHOTS="$out" "$SAFE7_ROOT/zcash-touch/tools/test-emulator.sh" \
   "tests/click_tests/device_menu/test_wallets.py -k screenshots" || exit 1
 rc=0
 for dir in "$out"/*/; do

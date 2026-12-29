@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Bring updates of Trezor's firmware into our fork.
-#   tools/update-from-trezor.sh                 is there a new release, and would it conflict?
-#   tools/update-from-trezor.sh check main      the same for unreleased code
-#   tools/update-from-trezor.sh merge [tag]     merge the release on a new branch
-# Never pushes anything and never touches safe7/main. See docs/05-maintenance/02-upstream.md.
+# Bring updates of Trezor's firmware into this repository.
+#   zcash-touch/tools/update-from-trezor.sh                 is there a new release, and would it conflict?
+#   zcash-touch/tools/update-from-trezor.sh check main      the same for unreleased code
+#   zcash-touch/tools/update-from-trezor.sh merge [tag]     merge the release on a new branch
+# Never pushes anything and never touches the main branch. See docs/05-maintenance/02-upstream.md.
 set -euo pipefail
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 url=https://github.com/trezor/trezor-firmware.git
-ours=safe7/main
+ours=main
 action="${1:-check}"; target="${2:-}"
-git() { command git -C "$root/trezor-firmware" "$@"; }
+git() { command git -C "$root" "$@"; }
 die() { echo "$*" >&2; exit 1; }
 case "$action" in check | merge) ;; *) die "usage: $0 [check|merge] [core/vX.Y.Z|main]" ;; esac
 
@@ -74,33 +74,34 @@ fi
 # Our copy may lack the content of Trezor's files. Get all of it now, since a merge that
 # loads files on demand also asks Trezor for the merged ones, and fails.
 missing=$(git ls-tree -r "$commit" | awk '$2 == "blob" { print $3 }' | sort -u |
-  GIT_NO_LAZY_FETCH=1 command git -C "$root/trezor-firmware" cat-file --batch-check | awk '$2 == "missing" { print $1 }')
+  GIT_NO_LAZY_FETCH=1 command git -C "$root" cat-file --batch-check | awk '$2 == "missing" { print $1 }')
 if [ -n "$missing" ]; then
   echo "$missing" | git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-tags --no-write-fetch-head \
     --recurse-submodules=no --filter=blob:none --stdin upstream
 fi
 
-[ -z "$(git status --porcelain)" ] || die "commit or remove your changes in trezor-firmware first"
+[ -z "$(git status --porcelain)" ] || die "commit or remove your changes first"
 branch="update/${target#core/}"
 git switch --quiet --create "$branch" "$ours"
-undo="git -C trezor-firmware merge --abort; git -C trezor-firmware switch $ours && git -C trezor-firmware branch -D $branch"
-if ! output=$(git merge --no-edit -m "Merge Trezor firmware $target" "$commit" 2>&1); then
-  if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
-    echo "$output" | tail -20; die "The merge did not start. You are on branch $branch"
-  fi
-  while read -r file; do
-    if removed_by_us "$file"; then git rm -q "$file"; continue; fi
-    changed_by_us "$file" && continue
-    if git cat-file -e "$commit:$file" 2>/dev/null; then git checkout "$commit" -- "$file"; else git rm -q --cached "$file"; rm -f "$root/trezor-firmware/${file:?}"; fi
-  done < <(git diff --name-only --diff-filter=U)
-  left=$(git diff --name-only --diff-filter=U)
-  if [ -n "$left" ]; then
-    echo; echo "On branch $branch, resolve these files, then run: git -C trezor-firmware commit"
-    echo "$left" | sed 's/^/  /'
-    echo "To give up: $undo"
-  else
-    git commit --quiet --no-edit
-  fi
+undo="git merge --abort; git switch $ours && git branch -D $branch"
+output=$(git merge --no-commit --no-ff -m "Merge Trezor firmware $target" "$commit" 2>&1) || true
+if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  echo "$output" | tail -20; die "The merge did not start. You are on branch $branch"
 fi
-[ -n "${left:-}" ] || echo "OK: merged on branch $branch"
-echo "Continue with step 3 of docs/05-maintenance/02-upstream.md"
+while read -r file; do
+  if removed_by_us "$file"; then git rm -q "$file"; continue; fi
+  changed_by_us "$file" && continue
+  if git cat-file -e "$commit:$file" 2>/dev/null; then git checkout "$commit" -- "$file"; else git rm -q --cached "$file"; rm -f "$root/${file:?}"; fi
+done < <(git diff --name-only --diff-filter=U)
+# Trezor's automation would only fail here, so new parts of it stay out as well
+git rm -rqf --ignore-unmatch .github/workflows .github/actions .github/ISSUE_TEMPLATE
+left=$(git diff --name-only --diff-filter=U)
+if [ -n "$left" ]; then
+  echo; echo "On branch $branch, resolve these files, then run: git commit"
+  echo "$left" | sed 's/^/  /'
+  echo "To give up: $undo"
+else
+  git commit --quiet --no-edit
+  echo "OK: merged on branch $branch"
+fi
+echo "Continue with step 3 of zcash-touch/docs/05-maintenance/02-upstream.md"

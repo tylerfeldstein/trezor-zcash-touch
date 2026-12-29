@@ -32,7 +32,7 @@ VECTORS = [
     ("Ethereum", "Ethereum and tokens", "0x73d0385F4d8E00C5e6504C6030F47BF6212736A8"),
     ("Solana", "Solana and tokens", "14CCvQzQzHCVgZM3j9soPnXuJXh1RmCfwLVUcdfbZVBS"),
     ("Tron", "Tron and tokens", "TY72iA3SBtrds3QLYsS7LwYfkzXwAXCRWT"),
-    # from the zcash_keys crate, see tools/zcash-bridge
+    # from the zcash_keys crate, see zcash-touch/tools/zcash-bridge
     (
         "Zcash",
         "Shielded",
@@ -146,7 +146,7 @@ def test_matches_host_and_next_address(device_handler: "BackgroundDeviceHandler"
 def test_screenshots(
     device_handler: "BackgroundDeviceHandler", coin: str, account: str, address: str
 ):
-    """Record the screens, `tools/check-qr.sh` then decodes the QR codes in them."""
+    """Record the screens, `zcash-touch/tools/check-qr.sh` then decodes the QR codes in them."""
     debug = device_handler.debuglink()
     out = Path(os.environ["SAFE7_SCREENSHOTS"]) / address
     out.mkdir(parents=True, exist_ok=True)

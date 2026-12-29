@@ -1,7 +1,7 @@
 # Security Policy
 
-## Reporting a Vulnerability
+This is unofficial firmware. **Do not report problems with it to Trezor**, unless they also occur with Trezor's own firmware.
 
-Please report suspected security vulnerabilities in private to security@satoshilabs.com. Our guidance on this topic and the list of past issues can be found on our [website](https://trezor.io/security).
+Report vulnerabilities in private, under **Security → Report a vulnerability** in this repository on GitHub. Leave out real seeds, keys and viewing keys.
 
-Thank you for your cooperation in making Trezor more secure.
+What we know about the limits: [status and limits](zcash-touch/docs/04-security/03-status-and-limits.md).

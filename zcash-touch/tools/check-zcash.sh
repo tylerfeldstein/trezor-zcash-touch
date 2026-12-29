@@ -4,17 +4,17 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 cd "$SAFE7_ROOT"
-bridge=tools/zcash-bridge/target/release/zcash-bridge
+bridge=zcash-touch/tools/zcash-bridge/target/release/zcash-bridge
 out="$SAFE7_ROOT/build/zcash"
 # public test seed of SLIP-14: "all all all all all all all all all all all all"
 seed=$(python -c "import hashlib; print(hashlib.pbkdf2_hmac('sha512', b' '.join([b'all'] * 12), b'mnemonic', 2048).hex())")
-key=$(sed -n 's/^VIEWING_KEY = "\(.*\)"/\1/p' trezor-firmware/tests/device_tests/zcash/test_shielded.py)
+key=$(sed -n 's/^VIEWING_KEY = "\(.*\)"/\1/p' tests/device_tests/zcash/test_shielded.py)
 
-(cd tools/zcash-bridge && env -u CFLAGS cargo build --release --quiet)
+(cd zcash-touch/tools/zcash-bridge && env -u CFLAGS cargo build --release --quiet)
 rm -rf "$out"
 "$bridge" vectors "$out" "$seed" >/dev/null
 echo "viewing key: $("$bridge" check-viewing-key "$key" "$seed" 0)"
-SAFE7_ZCASH_DIR="$out" tools/test-emulator.sh "tests/device_tests/zcash/test_shielded.py::test_sign"
+SAFE7_ZCASH_DIR="$out" zcash-touch/tools/test-emulator.sh "tests/device_tests/zcash/test_shielded.py::test_sign"
 
 failed=0
 for pczt in "$out"/*.pczt; do

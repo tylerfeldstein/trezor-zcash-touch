@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # Compile the firmware for a real Safe 7, to check that it builds and fits. Installs nothing.
-#   tools/build-device.sh            builds the last commit of trezor-firmware
+#   zcash-touch/tools/build-device.sh            builds the last commit
 # Uses upstream's Docker environment. The first run creates it and takes several minutes.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
-cd "$SAFE7_ROOT/trezor-firmware"
-image="trezor-firmware-env.nix-safe7_main-aarch64"
+cd "$SAFE7_ROOT"
+image="trezor-firmware-env.nix-main-aarch64"
 out="$SAFE7_ROOT/build/device"; log="$SAFE7_ROOT/build/device-build.log"
 mkdir -p "$out"
 if ! docker image inspect "$image" >/dev/null 2>&1; then
-  ./build-docker.sh --non-reproducible --init-only safe7/main >"$log" 2>&1
+  ./build-docker.sh --non-reproducible --init-only main >"$log" 2>&1
 fi
 commit=$(git rev-parse HEAD)
 cat >"$out/build.sh" <<EOF
 set -e -o pipefail
 cd /reproducible-build/trezor-firmware
-git fetch --depth=1 origin $commit || git fetch --depth=1 origin safe7/main
+git fetch --depth=1 origin $commit || git fetch --depth=1 origin main
 git checkout -q --detach $commit
 cd core
 uv run make vendor build_firmware QUIET_MODE=1

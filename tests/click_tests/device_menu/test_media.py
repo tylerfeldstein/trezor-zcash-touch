@@ -1,6 +1,6 @@
 """Record the screens for our documentation, on demand only.
 
-Run by `tools/make-media.sh`. Every scene saves all frames and a list of the named ones.
+Run by `zcash-touch/tools/make-media.sh`. Every scene saves all frames and a list of the named ones.
 """
 
 import copy

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Run the firmware's MicroPython unit tests in parallel. Optional argument: name filter.
-#   tools/test-unit.sh [zcash]
+#   zcash-touch/tools/test-unit.sh [zcash]
 # Each worker has its own model of the Tropic01 secure element and its own flash files.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 workers="${WORKERS:-6}"
 out="$SAFE7_ROOT/build/unit"; mkdir -p "$out"; find "$out" -name '*.log' -delete
-cd "$SAFE7_ROOT/trezor-firmware/core/tests"
+cd "$SAFE7_ROOT/core/tests"
 base=$((20000 + RANDOM % 20000))
 
 worker() {

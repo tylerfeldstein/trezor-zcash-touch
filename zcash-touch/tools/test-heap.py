@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run device tests with a small MicroPython heap, and find the smallest that works.
 
-  tools/build-emulator.sh --frozen true
-  tools/test-heap.py 200K,250K,300K tests/device_tests/zcash/test_shielded.py::test_sign
+  zcash-touch/tools/build-emulator.sh --frozen true
+  zcash-touch/tools/test-heap.py 200K,250K,300K tests/device_tests/zcash/test_shielded.py::test_sign
 
 The emulator starts in an empty folder. In core/src it would compile the Python sources
 into its heap, although the device has them in flash.
@@ -18,8 +18,8 @@ from pathlib import Path
 
 from trezorlib._internal.emulator import CoreEmulator, TropicModel
 
-ROOT = Path(__file__).resolve().parent.parent
-FIRMWARE = ROOT / "trezor-firmware"
+ROOT = Path(__file__).resolve().parents[2]
+FIRMWARE = ROOT
 TIMEOUT = 45  # a device out of memory may stop answering
 
 
