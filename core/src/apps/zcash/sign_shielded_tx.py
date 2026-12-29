@@ -36,6 +36,7 @@ _BRANCH_IDS = (0x37A5_165B, 0x7719_0AD9)
 _MAX_MONEY = const(21_000_000 * 100_000_000)
 _MAX_ITEMS = const(50)  # all kinds together
 _MAX_ADDRESS_INDEX = const(1_000_000)
+_FLAG_CROSS_ADDRESS = const(0b100)
 
 # ZIP 317
 _MARGINAL_FEE = const(5_000)
@@ -255,6 +256,13 @@ class Signer:
         except ValueError as e:
             raise DataError(str(e))
 
+        # Orchard only lets coins out, or back to the address from which they came. The
+        # network enforces it, but the official crate asks signers to check it as well.
+        flags = self.tx.ironwood_flags if ironwood else self.tx.orchard_flags
+        if amount and not flags & _FLAG_CROSS_ADDRESS:
+            if spend is None or spend.recipient != action.recipient:
+                raise DataError("Pool does not accept payments")
+
         pool = self.hasher.ironwood if ironwood else self.hasher.orchard
         pool.add_action(action.encoded, spent, amount)
         self.total_in += spent
@@ -292,7 +300,7 @@ class Signer:
         )
 
     async def confirm(self) -> None:
-        from trezor import TR
+        from trezor import TR, workflow
         from trezor.ui.layouts import confirm_output, confirm_total, show_warning
 
         for index, payment in enumerate(self.payments):
@@ -336,6 +344,8 @@ class Signer:
                 )
             ],
         )
+        # Signing takes long on the device, and needs nothing more from the user.
+        workflow.autolock_interrupts_workflow = False
 
     def _format(self, amount: int) -> str:
         from trezor.strings import format_amount

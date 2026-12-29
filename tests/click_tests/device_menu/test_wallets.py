@@ -1,6 +1,7 @@
 """On-device wallet browser: coin list, receive QR code, next address, address text."""
 
 import os
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -10,6 +11,7 @@ from trezorlib import btc, messages, ripple, stellar
 from trezorlib.tools import parse_path
 
 from ..common import CommonPass
+from ..test_autolock import PIN4, set_autolock_delay
 from ..test_passphrase_bde import enter_passphrase, input_passphrase
 from .common import close_device_menu, menu_idx, open_device_menu
 
@@ -187,3 +189,23 @@ def test_standard_wallet(device_handler: "BackgroundDeviceHandler"):
     _select(debug, "Standard wallet")
     _open_account(debug, "Bitcoin", "SegWit")
     assert _same(_qr_text(debug), VECTORS[0][2])
+
+
+@pytest.mark.setup_client(pin=PIN4, passphrase=True)
+def test_autolock_closes_wallet(device_handler: "BackgroundDeviceHandler"):
+    """An open passphrase wallet does not stay on the screen of a locked device."""
+    set_autolock_delay(device_handler, 10_000)
+    debug = device_handler.debuglink()
+    _open_wallets(debug)
+    _select(debug, "Passphrase wallet")
+    debug.synchronize_at("StringKeyboard")
+    input_passphrase(debug, CommonPass.SHORT)
+    enter_passphrase(debug)
+    _open_account(debug, "Bitcoin", "SegWit")
+    assert _qr_text(debug)
+
+    time.sleep(10.5)
+    layout = debug.read_layout()
+    assert layout.main_component() == "Homescreen"
+    assert "Unlock" in layout.json_str
+    assert device_handler.features().unlocked is False

@@ -55,6 +55,7 @@ EXPECTED = {
     "migrate": ["0.0002 ZEC"],
     "deshield": ["t1", "0.003 ZEC", "0.00315 ZEC"],
     "shield": ["0.0002 ZEC"],
+    "mixed": ["0.0002 ZEC"],
 }
 FOREIGN_ADDRESS = "u1qne4zajqqedjz599jp977y2rgecqtrygjxuj03c04r5q2v6qk5p7fnv9xwvzkqnau3067070smaan33ly70su6cry8lfxl4crgqxkt5r"
 
@@ -230,6 +231,22 @@ def _no_spend(tx):
     tx["ironwood"] = [a for a in tx["ironwood"] if a["spend"] is None]
 
 
+def _restricted_pool(tx):
+    tx["ironwood_flags"] &= 3
+
+
+def _wrong_pool(tx):
+    tx["orchard"], tx["ironwood"] = tx["ironwood"], []
+
+
+def _huge_amount(tx):
+    _paid(tx)["amount"] = 2**64 - 1
+
+
+def _huge_input(tx):
+    _own(tx)["spend"]["amount"] = 2**63
+
+
 def _truncated(tx):
     _paid(tx)["encoded"] = _paid(tx)["encoded"][:-2]
 
@@ -251,7 +268,11 @@ def _truncated(tx):
         (_other_testnet, "does not belong"),
         (_unknown_branch, "consensus branch"),
         (_reserved_flags, "flags"),
-        (_no_spend, "."),
+        (_no_spend, "No input|exceed"),
+        (_restricted_pool, "does not accept"),
+        (_wrong_pool, "mismatch|does not belong"),
+        (_huge_amount, "Invalid amount"),
+        (_huge_input, "Invalid amount"),
         (_truncated, "encoding"),
     ],
     ids=lambda x: x.__name__ if callable(x) else "",
@@ -293,16 +314,51 @@ def test_entered_address(session: Session):
     assert FOREIGN_ADDRESS in screens[0]
 
 
-def test_cancel(session: Session):
+def test_transparent_output_amount(session: Session):
+    """Coins which the host leaves out of the outputs show up in the fee."""
+    tx = copy.deepcopy(VECTORS["deshield"])
+    tx["outputs"][0]["amount"] = 1_000
+    screens: list[str] = []
+    _sign(session, tx, screens)
+    assert len(screens) == 4
+    assert _compact("0.00001 ZEC") in screens[1]
+    assert "Unusuallyhigh" in screens[2] and _compact("0.00314 ZEC") in screens[2]
+    assert _compact("0.00315 ZEC") in screens[3]
+    assert _compact("0.00314 ZEC") in screens[3]
+
+    tx["outputs"][0]["amount"] = 1_000_000
+    with pytest.raises(TrezorFailure, match="exceed inputs"):
+        _sign(session, tx)
+
+
+def test_unknown_output_script(session: Session):
+    tx = copy.deepcopy(VECTORS["deshield"])
+    tx["outputs"][0]["script_pubkey"] = "6a04deadbeef"
+    with pytest.raises(TrezorFailure, match="Unsupported output script"):
+        _sign(session, tx)
+
+
+@pytest.mark.parametrize(
+    "name, screen",
+    [
+        (name, screen)
+        for name in ("send", "send_hidden", "deshield", "mixed")
+        for screen in range(len(EXPECTED[name]))
+    ],
+)
+def test_cancel(session: Session, name: str, screen: int):
+    """Refusing any of the screens stops the signing."""
+
     def flow():
-        yield
-        session.debug.press_yes()
+        for _ in range(screen):
+            yield
+            session.debug.press_yes()
         yield
         session.debug.press_no()
 
     with session.test_ctx as client, pytest.raises(Cancelled):
         client.set_input_flow(flow())
-        zcash.sign_shielded_tx(session, VECTORS["send"])
+        zcash.sign_shielded_tx(session, VECTORS[name])
 
 
 @pytest.mark.parametrize("index", [0, 1])
