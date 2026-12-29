@@ -13,7 +13,7 @@ mod micropython;
 mod rng;
 
 pub use action::{verify_action, ActionInfo, Memo, OutputData, Owner, SpendData};
-pub use keys::{address, build_tables, full_viewing_key, sign};
+pub use keys::{address, full_viewing_key, sign};
 
 /// Everything here fails closed: the reason is only used for the message shown
 /// to the host.

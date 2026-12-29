@@ -5,8 +5,8 @@ use core::mem::size_of;
 
 use static_assertions::const_assert;
 
-#[cfg(feature = "sqrt-table")]
-use alloc::{boxed::Box, vec::Vec};
+#[cfg(all(test, feature = "sqrt-table"))]
+use alloc::vec::Vec;
 #[cfg(feature = "sqrt-table")]
 use core::marker::PhantomData;
 
@@ -82,15 +82,15 @@ where
 #[cfg(feature = "sqrt-table")]
 const SQRT_TABLE_DIGIT_BITS: u32 = 8;
 #[cfg(feature = "sqrt-table")]
-const SQRT_TABLE_RADIX: usize = 1 << SQRT_TABLE_DIGIT_BITS;
+pub(crate) const SQRT_TABLE_RADIX: usize = 1 << SQRT_TABLE_DIGIT_BITS;
 #[cfg(feature = "sqrt-table")]
-const SQRT_TABLE_TOP_LEN: usize = SQRT_TABLE_RADIX / 2 + 1;
+pub(crate) const SQRT_TABLE_TOP_LEN: usize = SQRT_TABLE_RADIX / 2 + 1;
 #[cfg(feature = "sqrt-table")]
 const SQRT_HASH_BITS: u32 = 10;
 #[cfg(feature = "sqrt-table")]
-const SQRT_HASH_SHIFT: u32 = u32::BITS - SQRT_HASH_BITS;
+pub(crate) const SQRT_HASH_SHIFT: u32 = u32::BITS - SQRT_HASH_BITS;
 #[cfg(feature = "sqrt-table")]
-const SQRT_HASH_TABLE_LEN: usize = 1 << SQRT_HASH_BITS;
+pub(crate) const SQRT_HASH_TABLE_LEN: usize = 1 << SQRT_HASH_BITS;
 
 /// An internal trait that exposes additional operations related to calculating square roots of
 /// prime-order finite fields.
@@ -177,21 +177,106 @@ impl<F: SqrtTableHelpers> SqrtHasher<F> {
 #[derive(Debug)]
 pub(crate) struct SqrtTables<F: SqrtTableHelpers> {
     hasher: SqrtHasher<F>,
-    inv: Vec<u8>,
-    g0: Box<[F; SQRT_TABLE_RADIX]>,
-    g1: Box<[F; SQRT_TABLE_RADIX]>,
-    g2: Box<[F; SQRT_TABLE_RADIX]>,
-    g3: Box<[F; SQRT_TABLE_TOP_LEN]>,
+    inv: [u8; SQRT_HASH_TABLE_LEN],
+    g0: [F; SQRT_TABLE_RADIX],
+    g1: [F; SQRT_TABLE_RADIX],
+    g2: [F; SQRT_TABLE_RADIX],
+    g3: [F; SQRT_TABLE_TOP_LEN],
 }
+
+/// Defines a `const fn` which builds the tables of one field at compile time, so that
+/// they are placed in read-only memory. It does the same as [`SqrtTables::new`], which
+/// cannot be `const` because it uses trait methods.
+#[cfg(feature = "sqrt-table")]
+macro_rules! const_sqrt_tables {
+    ($name:ident, $field:ident, $root_of_unity:expr) => {
+        const fn $name(hash_mul: u32) -> SqrtTables<$field> {
+            use crate::arithmetic::fields::{
+                SQRT_HASH_SHIFT, SQRT_HASH_TABLE_LEN, SQRT_TABLE_RADIX, SQRT_TABLE_TOP_LEN,
+            };
+
+            // g[i][j] == ROOT_OF_UNITY^(SQRT_TABLE_RADIX^i * j)
+            let mut g = [[$field::one(); SQRT_TABLE_RADIX]; 4];
+            let mut base = $root_of_unity;
+            let mut i = 0;
+            while i < 4 {
+                let mut j = 1;
+                while j < SQRT_TABLE_RADIX {
+                    g[i][j] = $field::mul(&g[i][j - 1], &base);
+                    j += 1;
+                }
+                base = $field::mul(&g[i][SQRT_TABLE_RADIX - 1], &base);
+                i += 1;
+            }
+
+            let mut inv = [1; SQRT_HASH_TABLE_LEN];
+            let mut occupied = [false; SQRT_HASH_TABLE_LEN];
+            let mut j = 0;
+            while j < SQRT_TABLE_RADIX {
+                // `sqrt_hash_key()` and `SqrtHasher::hash()`
+                let key = g[3][j].0[0] as u32;
+                let hash = (key.wrapping_mul(hash_mul) >> SQRT_HASH_SHIFT) as usize;
+                assert!(!occupied[hash], "square-root hash collision");
+                occupied[hash] = true;
+                inv[hash] = ((SQRT_TABLE_RADIX - j) & (SQRT_TABLE_RADIX - 1)) as u8;
+                j += 1;
+            }
+
+            let mut top = [$field::one(); SQRT_TABLE_TOP_LEN];
+            let mut j = 0;
+            while j < SQRT_TABLE_TOP_LEN {
+                top[j] = g[3][j];
+                j += 1;
+            }
+
+            SqrtTables::from_parts(hash_mul, inv, g[0], g[1], g[2], top)
+        }
+    };
+}
+#[cfg(feature = "sqrt-table")]
+pub(crate) use const_sqrt_tables;
 
 #[cfg(feature = "sqrt-table")]
 impl<F: SqrtTableHelpers> SqrtTables<F> {
+    pub(crate) const fn from_parts(
+        hash_mul: u32,
+        inv: [u8; SQRT_HASH_TABLE_LEN],
+        g0: [F; SQRT_TABLE_RADIX],
+        g1: [F; SQRT_TABLE_RADIX],
+        g2: [F; SQRT_TABLE_RADIX],
+        g3: [F; SQRT_TABLE_TOP_LEN],
+    ) -> Self {
+        SqrtTables {
+            hasher: SqrtHasher {
+                hash_mul,
+                marker: PhantomData,
+            },
+            inv,
+            g0,
+            g1,
+            g2,
+            g3,
+        }
+    }
+
+    /// Checks that the tables are those which the original code builds at run time.
+    #[cfg(test)]
+    pub(crate) fn assert_equals_original(&self) {
+        let original = Self::new(self.hasher.hash_mul);
+        assert_eq!(self.inv, original.inv);
+        assert_eq!(self.g0, original.g0);
+        assert_eq!(self.g1, original.g1);
+        assert_eq!(self.g2, original.g2);
+        assert_eq!(self.g3, original.g3);
+    }
+
     /// Builds tables given a multiplier for the perfect hash.
     ///
     /// The multiplier must make the hash injective on every power of
     /// `ROOT_OF_UNITY^(1 << (3 * SQRT_TABLE_DIGIT_BITS))`. Construction checks
     /// the complete domain and panics on a collision, before a table with
     /// incorrect inverse entries can be used.
+    #[cfg(test)]
     pub fn new(hash_mul: u32) -> Self {
         use alloc::vec;
 
@@ -232,11 +317,11 @@ impl<F: SqrtTableHelpers> SqrtTables<F> {
 
         SqrtTables::<F> {
             hasher,
-            inv,
-            g0: gtab_0.into_boxed_slice().try_into().unwrap(),
-            g1: gtab_1.into_boxed_slice().try_into().unwrap(),
-            g2: gtab_2.into_boxed_slice().try_into().unwrap(),
-            g3: gtab_3.into_boxed_slice().try_into().unwrap(),
+            inv: inv.try_into().unwrap(),
+            g0: gtab_0.try_into().unwrap(),
+            g1: gtab_1.try_into().unwrap(),
+            g2: gtab_2.try_into().unwrap(),
+            g3: gtab_3.try_into().unwrap(),
         }
     }
 

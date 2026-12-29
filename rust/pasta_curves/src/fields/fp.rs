@@ -6,7 +6,7 @@ use rand::TryRng;
 use subtle::{Choice, ConditionallySelectable, ConstantTimeEq, CtOption};
 
 #[cfg(feature = "sqrt-table")]
-use lazy_static::lazy_static;
+use crate::arithmetic::fields::const_sqrt_tables;
 
 #[cfg(feature = "bits")]
 use ff::{FieldBits, PrimeFieldBits};
@@ -846,13 +846,14 @@ impl PrimeFieldBits for Fp {
 }
 
 #[cfg(feature = "sqrt-table")]
-lazy_static! {
-    // The perfect hash parameters were found by searching the normalized
-    // Montgomery representations of the order-256 subgroup. Construction and
-    // `fp_sqrt_table_hash_is_perfect` exhaustively check their safety invariant.
-    #[cfg_attr(docsrs, doc(cfg(feature = "sqrt-table")))]
-    static ref FP_TABLES: SqrtTables<Fp> = SqrtTables::new(0x54C11DB5);
-}
+const_sqrt_tables!(build_fp_tables, Fp, ROOT_OF_UNITY);
+
+// The perfect hash parameters were found by searching the normalized
+// Montgomery representations of the order-256 subgroup. Construction and
+// `fp_sqrt_table_hash_is_perfect` exhaustively check their safety invariant.
+#[cfg(feature = "sqrt-table")]
+#[cfg_attr(docsrs, doc(cfg(feature = "sqrt-table")))]
+static FP_TABLES: SqrtTables<Fp> = build_fp_tables(0x54C11DB5);
 
 #[cfg(feature = "sqrt-table")]
 impl SqrtTableHelpers for Fp {
@@ -1094,6 +1095,7 @@ fn test_sqrt() {
 #[test]
 fn fp_sqrt_table_hash_is_perfect() {
     FP_TABLES.assert_hash_table_is_consistent();
+    FP_TABLES.assert_equals_original();
 }
 
 #[cfg(feature = "sqrt-table")]

@@ -9,6 +9,8 @@
 # will likely look very different (and much more reasonable).
 # See Cargo.toml.orig for the original contents.
 
+# Changed for Trezor, see CHANGES.trezor.md.
+
 [package]
 edition = "2024"
 rust-version = "1.85"
@@ -90,46 +92,6 @@ path = "tests/batch_decode.rs"
 [[test]]
 name = "msm"
 path = "tests/msm.rs"
-
-[[bench]]
-name = "fp"
-path = "benches/fp.rs"
-harness = false
-
-[[bench]]
-name = "fq"
-path = "benches/fq.rs"
-harness = false
-
-[[bench]]
-name = "glv"
-path = "benches/glv.rs"
-harness = false
-required-features = ["glv"]
-
-[[bench]]
-name = "glv_eisenstein"
-path = "benches/glv_eisenstein.rs"
-harness = false
-required-features = ["glv-eisenstein"]
-
-[[bench]]
-name = "hashtocurve"
-path = "benches/hashtocurve.rs"
-harness = false
-required-features = ["alloc"]
-
-[[bench]]
-name = "msm"
-path = "benches/msm.rs"
-harness = false
-required-features = ["glv"]
-
-[[bench]]
-name = "point"
-path = "benches/point.rs"
-harness = false
-required-features = ["alloc"]
 
 [dependencies.blake2b_simd]
 version = "1"

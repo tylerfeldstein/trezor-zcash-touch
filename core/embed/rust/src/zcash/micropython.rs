@@ -1,26 +1,16 @@
-use core::sync::atomic::{AtomicBool, Ordering};
-
 use super::{ActionInfo, Memo, OutputData, Owner, SpendData, ZcashError};
 use crate::micropython::buffer::get_buffer;
 use crate::micropython::macros::{obj_fn_3, obj_fn_var, obj_module};
 use crate::micropython::map::Map;
 use crate::micropython::module::Module;
 use crate::micropython::qstr::Qstr;
-use crate::micropython::{tracked_allocator, util, Error, Obj};
+use crate::micropython::tracked_allocator::with_alloc;
+use crate::micropython::{util, Error, Obj};
 
 impl From<ZcashError> for Error {
     fn from(e: ZcashError) -> Self {
         Error::ValueError(e.message())
     }
-}
-
-/// Run `f` with a heap that lives only for the duration of the call.
-fn with_alloc<R>(f: impl FnOnce() -> R) -> R {
-    static TABLES_READY: AtomicBool = AtomicBool::new(false);
-    if !TABLES_READY.swap(true, Ordering::Relaxed) {
-        tracked_allocator::permanent::with_permanent_alloc(super::build_tables);
-    }
-    tracked_allocator::with_alloc(f)
 }
 
 /// View a bytes-like object as an array of the expected length.

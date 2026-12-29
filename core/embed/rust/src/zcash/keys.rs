@@ -1,6 +1,6 @@
 use orchard::keys::{FullViewingKey, Scope, SpendAuthorizingKey, SpendingKey};
 use orchard::primitives::redpallas::{SpendAuth, VerificationKey};
-use pasta_curves::group::ff::{Field, PrimeField};
+use pasta_curves::group::ff::PrimeField;
 use pasta_curves::pallas;
 use zip32::AccountId;
 
@@ -60,9 +60,4 @@ pub fn sign(
     vk.verify(sighash, &signature)
         .map_err(|_| ZcashError::WrongSigningKey)?;
     Ok((&signature).into())
-}
-
-/// Make `pasta_curves` build its lazily initialized square root tables.
-pub fn build_tables() {
-    core::hint::black_box((pallas::Base::ONE.sqrt(), pallas::Scalar::ONE.sqrt()));
 }

@@ -5,7 +5,7 @@
 //! upstreamed into the `ff` and `group` crates after some refactoring.
 
 mod curves;
-mod fields;
+pub(crate) mod fields;
 
 #[cfg(feature = "alloc")]
 pub use curves::*;

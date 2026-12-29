@@ -124,3 +124,7 @@ toml = "0.8.23"
 zlib-rs = "0.6.3"
 
 xbuild = { path = "xbuild" }
+
+# The square root tables of the original take 77 kB of RAM, ours are in flash.
+[patch.crates-io]
+pasta_curves = { path = "../../rust/pasta_curves" }
