@@ -4,13 +4,17 @@
 
 **Shielded Zcash and a touchscreen wallet browser for the Trezor Safe 7**
 
+<a href="https://tylerfeldstein.us/?tip=1" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Donate-Bitcoin%20%C2%B7%20Zcash%20%C2%B7%20Monero-f7931a?logo=bitcoin&amp;logoColor=white" alt="Donate with Bitcoin, Zcash or Monero"></a>
+<a href="https://buymeacoffee.com/tylerfeldstein" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Buy%20me%20a-coffee-ffdd00?logo=buymeacoffee&amp;logoColor=black" alt="Buy me a coffee"></a>
+[![Hire me](https://img.shields.io/badge/hire-me-0a7ea4)](https://tylerfeldstein.us)
+
 <img src="docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
 &nbsp;&nbsp;
 <img src="docs/images/zcash.gif" width="250" alt="Opening a shielded Zcash address">
 &nbsp;&nbsp;
 <img src="docs/images/send.gif" width="250" alt="Checking a shielded payment">
 
-[Quick start](#quick-start) · [Guides](#guides) · [How it works](docs/guides/06-how-it-works.md) · [All documentation](docs/README.md)
+[Quick start](#quick-start) · [Guides](#guides) · [How it works](docs/guides/06-how-it-works.md) · [All documentation](docs/README.md) · [Donate](#donate)
 
 </div>
 
@@ -89,6 +93,10 @@ Never type a real seed into the emulator.
 | [6. How it works](docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
 | [Installing on a real device](docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
 
+## Staying up to date
+
+This follows Trezor's releases. `tools/update-from-trezor.sh` says whether there is a new one, and [merges it](docs/05-maintenance/02-upstream.md).
+
 ## Security
 
 The connected computer is assumed to be hostile. The device recomputes commitments, encrypted notes, fee and digest, and refuses what does not match. Curve arithmetic and signatures come from the official `orchard` crate. We wrote none of our own.
@@ -105,8 +113,51 @@ The connected computer is assumed to be hostile. The device recomputes commitmen
 | `tools/` | Scripts to build, test and record, and `zcash-bridge`, the computer's side of shielded signing |
 | `docs/` | [Documentation](docs/README.md), one topic per file |
 
-## License and trademarks
+## Donate
 
-[GPL-3.0](LICENSE). Parts of the firmware have other licenses, listed in `trezor-firmware/LICENSE.md`.
+It's free, and it stays that way. My bank account is open source too: anyone can look, and there's not much to see. If this was worth a tap, toss a few sats my way. It keeps me fed, and it keeps me tinkering until someone hires me.
 
-This project is not affiliated with, endorsed by or supported by Trezor, SatoshiLabs or the Zcash organizations. Trezor and Zcash are names of their owners. Please do not report problems with this firmware to them.
+Better yet, hire me. My hardware wallet is very well protected, mostly because there's nothing in it. I taught it to speak shielded Zcash for fun, so imagine what I'd do for a salary: [tylerfeldstein.us](https://tylerfeldstein.us).
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://tylerfeldstein.us/?tip=bitcoin"><picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/bitcoin.png">
+        <img src="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/bitcoin.webp" width="130" alt="A gold Bitcoin that turns">
+      </picture></a><br>
+      <a href="https://tylerfeldstein.us/?tip=bitcoin"><img src="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/bitcoin-button.png" width="130" alt="Donate Bitcoin"></a><br>
+      <sub>My favorite</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://tylerfeldstein.us/?tip=zcash"><picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/zcash.png">
+        <img src="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/zcash.webp" width="130" alt="A black and gold Zcash coin that turns">
+      </picture></a><br>
+      <a href="https://tylerfeldstein.us/?tip=zcash"><img src="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/zcash-button.png" width="130" alt="Donate Zcash"></a><br>
+      <sub>Shielded</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://tylerfeldstein.us/?tip=monero"><picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/monero.png">
+        <img src="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/monero.webp" width="130" alt="A copper and silver Monero coin that turns">
+      </picture></a><br>
+      <a href="https://tylerfeldstein.us/?tip=monero"><img src="https://raw.githubusercontent.com/tylerfeldstein/tylerfeldstein/main/images/donate/monero-button.png" width="130" alt="Donate Monero"></a><br>
+      <sub>Private</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3">
+      Pick a coin to get its address and QR code. Rather use a card or PayPal?<br><br>
+      <a href="https://buymeacoffee.com/tylerfeldstein"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="38" alt="Buy me a coffee"></a>
+    </td>
+  </tr>
+</table>
+
+## Credits and license
+
+Built on [Trezor's firmware](https://github.com/trezor/trezor-firmware). The Zcash cryptography is the [`orchard`](https://github.com/zcash/orchard) crate and its relatives, by the Zcash developers.
+
+The tools and documentation here are released under [GPL-3.0](LICENSE), like most of the firmware. [Licenses](docs/05-maintenance/03-licenses.md) lists every part.
+
+This project is not affiliated with, endorsed by or supported by Trezor, SatoshiLabs or the Zcash organizations. Trezor and Zcash are trademarks of their owners, named here only to say what this runs on and works with. Please do not report problems with this firmware to them.
