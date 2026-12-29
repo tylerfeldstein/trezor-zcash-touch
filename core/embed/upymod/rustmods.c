@@ -59,3 +59,7 @@ MP_REGISTER_MODULE(MP_QSTR_trezorminiscript, mp_module_trezorminiscript);
 #ifdef USE_WARD
 MP_REGISTER_MODULE(MP_QSTR_trezorward, mp_module_trezorward);
 #endif
+
+#ifdef USE_ZCASH_SHIELDED
+MP_REGISTER_MODULE(MP_QSTR_trezorzcash, mp_module_trezorzcash);
+#endif

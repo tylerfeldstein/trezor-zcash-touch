@@ -901,6 +901,8 @@ static const mp_obj_tuple_t mod_trezorutils_version_obj = {
 /// """Whether the AES-GCM is supported."""
 /// USE_WARD: bool
 /// """Whether WARD is supported."""
+/// USE_ZCASH_SHIELDED: bool
+/// """Whether the shielded pools of Zcash are supported."""
 /// MODEL: str
 /// """Model name."""
 /// MODEL_FULL_NAME: str
@@ -1042,6 +1044,11 @@ static const mp_rom_map_elem_t mp_module_trezorutils_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_USE_WARD), mp_const_true},
 #else
     {MP_ROM_QSTR(MP_QSTR_USE_WARD), mp_const_false},
+#endif
+#if USE_ZCASH_SHIELDED
+    {MP_ROM_QSTR(MP_QSTR_USE_ZCASH_SHIELDED), mp_const_true},
+#else
+    {MP_ROM_QSTR(MP_QSTR_USE_ZCASH_SHIELDED), mp_const_false},
 #endif
     {MP_ROM_QSTR(MP_QSTR_zero_unused_stack),
      MP_ROM_PTR(&mod_trezorutils_zero_unused_stack_obj)},

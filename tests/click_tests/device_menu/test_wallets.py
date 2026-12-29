@@ -28,6 +28,12 @@ VECTORS = [
     ("Ethereum", "Ethereum and tokens", "0x73d0385F4d8E00C5e6504C6030F47BF6212736A8"),
     ("Solana", "Solana and tokens", "14CCvQzQzHCVgZM3j9soPnXuJXh1RmCfwLVUcdfbZVBS"),
     ("Tron", "Tron and tokens", "TY72iA3SBtrds3QLYsS7LwYfkzXwAXCRWT"),
+    # from the zcash_keys crate, see tools/zcash-bridge
+    (
+        "Zcash",
+        "Shielded",
+        "u1uzslnccvrw4r2y2kgjz7fm477xcnzge9z45scm4e6l6c63ren0ru29teedxw5vxu7c8xchp3ec2pu3wkgldc5zphwtm4w3fchcwrl26c",
+    ),
 ]
 
 
@@ -39,6 +45,15 @@ def _open_wallets(debug: "DebugLink") -> None:
 def _select(debug: "DebugLink", label: str) -> None:
     menu = debug.read_layout().vertical_menu_content()
     debug.button_actions.navigate_to_menu_item(menu_idx(label, menu))
+
+
+def _open_account(debug: "DebugLink", coin: str, account: str) -> None:
+    _select(debug, coin)
+    _select(debug, account)
+    if account == "Shielded":
+        # the 12-word test seed is weaker than what Zcash asks for
+        assert "24-word" in debug.read_layout().text_content()
+        debug.click(debug.screen_buttons.ok())
 
 
 def _qr_text(debug: "DebugLink") -> str:
@@ -62,8 +77,7 @@ def test_receive_vectors(
 ):
     debug = device_handler.debuglink()
     _open_wallets(debug)
-    _select(debug, coin)
-    _select(debug, account)
+    _open_account(debug, coin, account)
     assert _same(_qr_text(debug), address)
 
     for _ in range(3):  # QR, account list, coin list
@@ -134,10 +148,9 @@ def test_screenshots(
     out.mkdir(parents=True, exist_ok=True)
     debug.start_recording(str(out))
     _open_wallets(debug)
-    _select(debug, coin)
-    _select(debug, account)
+    _open_account(debug, coin, account)
     _qr_text(debug)
-    if coin in ("Bitcoin", "Tron"):
+    if coin in ("Bitcoin", "Tron", "Zcash"):
         debug.click(debug.screen_buttons.cancel())  # address as text
     else:
         debug.click(debug.screen_buttons.ok())

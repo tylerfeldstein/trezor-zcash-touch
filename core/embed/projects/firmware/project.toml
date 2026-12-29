@@ -42,6 +42,9 @@ uses = [
 
     # Legacy coin support
     "decred",
+
+    # Zcash Orchard and Ironwood pools
+    "zcash_shielded",
 ]
 
 # ELF sections to be included in the final binary.

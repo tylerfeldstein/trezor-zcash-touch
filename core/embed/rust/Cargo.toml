@@ -38,6 +38,13 @@ unsize.workspace = true
 without-alloc.workspace = true
 zeroize = { workspace = true, optional = true }
 
+# Zcash shielded pools
+orchard = { workspace = true, optional = true }
+pasta_curves = { workspace = true, optional = true }
+rand_core = { workspace = true, optional = true }
+zcash_note_encryption = { workspace = true, optional = true }
+zip32 = { workspace = true, optional = true }
+
 # crates in embed/ directory
 crypto.workspace = true
 io.workspace = true
@@ -112,6 +119,15 @@ ui_performance_overlay = []
 universal_fw = []
 usb = []
 ward = ["dep:trezor-ward", "storage"]
+zcash_shielded = [
+    "dep:orchard",
+    "dep:pasta_curves",
+    "dep:rand_core",
+    "dep:zcash_note_encryption",
+    "dep:zip32",
+    "micropython",
+    "tracked_allocator",
+]
 
 # --------------------------------------------------------------------------
 # Unit test configuration

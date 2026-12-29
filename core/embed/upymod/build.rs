@@ -88,6 +88,10 @@ fn main() -> Result<()> {
             lib.add_define("USE_WARD", Some("1"));
         }
 
+        if cfg!(feature = "zcash_shielded") {
+            lib.add_define("USE_ZCASH_SHIELDED", Some("1"));
+        }
+
         lib.add_define(
             "MICROPY_ENABLE_SOURCE_LINE",
             Some(if cfg!(feature = "enable_source_lines") {
@@ -973,6 +977,7 @@ impl<'a> MpyBuilder<'a> {
         let touch_wakeup = py_bool(cfg!(feature = "touch_wakeup"));
         let tropic = py_bool(cfg!(feature = "tropic"));
         let ward = py_bool(cfg!(feature = "ward"));
+        let zcash_shielded = py_bool(cfg!(feature = "zcash_shielded"));
         // Offset by 256 so the inlined constant always encodes with the same
         // bytecode length (values 0..=63 encode shorter than 64..=255), keeping
         // the binary size independent of the git revision. The C side masks
@@ -1004,6 +1009,7 @@ impl<'a> MpyBuilder<'a> {
             format!(r"s/utils\.USE_TOUCH/{touch}/g"),
             format!(r"s/utils\.USE_TROPIC/{tropic}/g"),
             format!(r"s/utils\.USE_WARD/{ward}/g"),
+            format!(r"s/utils\.USE_ZCASH_SHIELDED/{zcash_shielded}/g"),
             format!(r"s/utils\.USE_NFC/{nfc}/g"),
             format!(r"s/utils\.SCM_REVISION_XOR2/{scm_revision_xor2}/g"),
             format!(r#"s/utils\.UI_LAYOUT == "BOLT"/{layout_bolt}/g"#),

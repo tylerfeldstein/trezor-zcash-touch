@@ -27,6 +27,9 @@
 #[macro_use]
 extern crate num_derive;
 
+#[cfg(feature = "zcash_shielded")]
+extern crate alloc;
+
 #[macro_use]
 mod macros;
 
@@ -57,6 +60,8 @@ mod translations;
 mod trezorhal;
 #[cfg(feature = "ward")]
 mod ward;
+#[cfg(feature = "zcash_shielded")]
+mod zcash;
 
 // mod ui is `pub` because of the re-export pattern in individual models, which
 // would trigger a brickload of "unused symbol" warnings otherwise.

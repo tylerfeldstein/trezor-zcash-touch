@@ -32,10 +32,13 @@ static void _librust_qstrs(void) {
   MP_QSTR_DONE;
   MP_QSTR_DeviceMenuResult;
   MP_QSTR_DisconnectDevice;
+  MP_QSTR_EXTERNAL;
   MP_QSTR_ExternalDataError;
   MP_QSTR_FAILED;
+  MP_QSTR_FOREIGN;
   MP_QSTR_INFO;
   MP_QSTR_INITIAL;
+  MP_QSTR_INTERNAL;
   MP_QSTR_KEY_REQUIRED;
   MP_QSTR_KEY_REQUIRED_UNLOCK;
   MP_QSTR_LOW;
@@ -390,6 +393,7 @@ static void _librust_qstrs(void) {
   MP_QSTR_flow_get_address;
   MP_QSTR_flow_get_pubkey;
   MP_QSTR_footer;
+  MP_QSTR_full_viewing_key;
   MP_QSTR_get;
   MP_QSTR_get_bonds;
   MP_QSTR_get_enabled;
@@ -950,6 +954,7 @@ static void _librust_qstrs(void) {
   MP_QSTR_trezorthp;
   MP_QSTR_trezorui_api;
   MP_QSTR_trezorward;
+  MP_QSTR_trezorzcash;
   MP_QSTR_tutorial;
   MP_QSTR_tutorial__complete;
   MP_QSTR_tutorial__continue;
@@ -1009,6 +1014,7 @@ static void _librust_qstrs(void) {
   MP_QSTR_verb_info;
   MP_QSTR_verb_view_all;
   MP_QSTR_verify;
+  MP_QSTR_verify_action;
   MP_QSTR_version;
   MP_QSTR_version_matches_firmware;
   MP_QSTR_wait_ble_host_confirmation;

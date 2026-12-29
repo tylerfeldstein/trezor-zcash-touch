@@ -149,6 +149,7 @@ tropic = ["sec/tropic", "upymod/tropic", "trezor_lib/tropic"]
 
 # Legacy coin support (T2T1 only)
 decred = ["upymod/decred"]
+zcash_shielded = ["trezor_lib/zcash_shielded", "upymod/zcash_shielded", "tracked_allocator"]
 
 # --------------------------------------------------------------------------
 # Automatically derived features (do not enable from outside)

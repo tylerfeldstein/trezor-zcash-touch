@@ -298,6 +298,8 @@ USE_AES_GCM: bool
 """Whether the AES-GCM is supported."""
 USE_WARD: bool
 """Whether WARD is supported."""
+USE_ZCASH_SHIELDED: bool
+"""Whether the shielded pools of Zcash are supported."""
 MODEL: str
 """Model name."""
 MODEL_FULL_NAME: str

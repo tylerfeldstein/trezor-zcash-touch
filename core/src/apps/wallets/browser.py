@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 import trezorui_api
 from trezor.ui.layouts.common import interact
+from trezor.wire import ActionCancelled
 
 from . import accounts
 
@@ -67,7 +68,12 @@ async def _browse_coin(seed: bytes, name: str, ticker: str) -> None:
         if choice is None:
             return
         if choice < len(account_types):
-            await _receive(seed, account_types[choice], ticker, account_no)
+            account = account_types[choice]
+            try:
+                await account.confirm_usable(seed)
+            except ActionCancelled:
+                continue
+            await _receive(seed, account, ticker, account_no)
         else:
             selected = await _choose(
                 name,
@@ -78,8 +84,6 @@ async def _browse_coin(seed: bytes, name: str, ticker: str) -> None:
 
 
 async def _receive(seed: bytes, account: Account, ticker: str, account_no: int) -> None:
-    from apps.common.paths import address_n_to_str
-
     index = 0
     with account.keychain(seed) as keychain:
         while True:
@@ -104,7 +108,7 @@ async def _receive(seed: bytes, account: Account, ticker: str, account_no: int) 
                 await _show_address_text(
                     address,
                     f"{ticker} {account.name}",
-                    address_n_to_str(path),
+                    account.describe_path(path),
                     account.case_sensitive,
                 )
             else:

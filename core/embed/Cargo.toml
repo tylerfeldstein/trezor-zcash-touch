@@ -85,6 +85,14 @@ unsize = "1.1.0"
 without-alloc = "0.2.2"
 zeroize = { version = "1.8.2", default-features = false, features = ["zeroize_derive"] }
 
+# Zcash shielded pools. Do not enable the "runtime-precomputation" feature of orchard: it
+# needs megabytes of tables, and its lookups depend on secrets.
+orchard = { version = "0.17.0", default-features = false, features = ["zeroize"] }
+pasta_curves = { version = "0.6.0", default-features = false }
+rand_core = { version = "0.10", default-features = false }
+zcash_note_encryption = { version = "0.5.1", default-features = false, features = ["alloc"] }
+zip32 = { version = "0.3", default-features = false }
+
 models = { path = "models" }
 rtl = { path = "rtl" }
 crypto = { path = "crypto" }

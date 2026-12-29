@@ -1,6 +1,7 @@
 from micropython import const
 from typing import TYPE_CHECKING
 
+from trezor import utils
 from trezor.enums import InputScriptType
 
 from apps.common.paths import HARDENED
@@ -9,6 +10,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from apps.common.keychain import Keychain
+    from apps.zcash.shielded import ShieldedKeychain
 
     # derives the address for the given path
     AddressFn = Callable[[Keychain, list[int]], str]
@@ -56,6 +58,14 @@ class Account:
         schema = PathSchema.parse(self.pattern, self.slip44_id)
         return Keychain(seed, self.curve, [schema])
 
+    def describe_path(self, path: list[int]) -> str:
+        from apps.common.paths import address_n_to_str
+
+        return address_n_to_str(path)
+
+    async def confirm_usable(self, seed: bytes) -> None:
+        """Warn about a problem, or raise ActionCancelled if there is no way around it."""
+
 
 # (name, ticker) in the order in which they are listed
 COINS = (
@@ -69,9 +79,6 @@ COINS = (
     ("Bitcoin Cash", "BCH"),
     ("Stellar", "XLM"),
     ("Tron", "TRX"),
-    ("Dash", "DASH"),
-    ("DigiByte", "DGB"),
-    ("Vertcoin", "VTC"),
     ("Ravencoin", "RVN"),
 )
 
@@ -91,6 +98,8 @@ def for_coin(name: str) -> list[Account]:
         return [_stellar()]
     if name == "Tron":
         return [_tron()]
+    if name == "Zcash" and utils.USE_ZCASH_SHIELDED:
+        return [_ShieldedZcash()] + _bitcoinlike(name)
     return _bitcoinlike(_COININFO_NAMES.get(name, name))
 
 
@@ -145,7 +154,11 @@ def _bitcoinlike(coin_name: str) -> list[Account]:
     if coin.segwit and coin.address_type_p2sh is not None:
         result.append(
             make(
-                "Legacy SegWit", 49, PATTERN_BIP49, InputScriptType.SPENDP2SHWITNESS, True
+                "Legacy SegWit",
+                49,
+                PATTERN_BIP49,
+                InputScriptType.SPENDP2SHWITNESS,
+                True,
             )
         )
     result.append(
@@ -158,6 +171,55 @@ def _bitcoinlike(coin_name: str) -> list[Account]:
         )
     )
     return result
+
+
+class _ShieldedZcash(Account):
+    """Unified address with a single, shielded receiver."""
+
+    def __init__(self) -> None:
+        self.name = "Shielded"
+        # Bech32m is not case-sensitive, but some wallets reject uppercase addresses.
+        self.case_sensitive = True
+        self.fresh_addresses = True
+        self.warned = False
+
+    def path(self, account: int, index: int) -> list[int]:
+        from apps.zcash import shielded
+
+        # The last component is not a derivation step but the diversifier index.
+        return shielded.account_path(shielded.by_name("Zcash"), account) + [index]
+
+    async def confirm_usable(self, seed: bytes) -> None:
+        from trezor.ui.layouts import show_error_and_raise, show_warning
+
+        from apps.zcash import shielded
+
+        if not shielded.is_seed_supported(seed):
+            await show_error_and_raise(
+                "zcash_seed",
+                "This wallet's 20-word backup is too short for shielded Zcash. Use a "
+                "wallet with a 24-word or 33-word backup.",
+                "Not available",
+                "Close",
+            )
+        if not self.warned and shielded.is_backup_weak():
+            await show_warning(
+                "zcash_backup",
+                "Zcash recommends a 24-word wallet backup for shielded funds. This "
+                "wallet has a shorter one.",
+            )
+            self.warned = True
+
+    def describe_path(self, path: list[int]) -> str:
+        return super().describe_path(path[:3])
+
+    def keychain(self, seed: bytes) -> ShieldedKeychain:
+        from apps.zcash.shielded import ShieldedKeychain, by_name
+
+        return ShieldedKeychain(seed, by_name("Zcash"))
+
+    def address(self, keychain: ShieldedKeychain, path: list[int]) -> str:
+        return keychain.unified_address(path[2] & ~HARDENED, path[3])
 
 
 def _ethereum() -> Account:
