@@ -18,9 +18,6 @@
 
 </div>
 
-> [!WARNING]
-> **Experimental. Do not use it with real funds.** It has only run on the emulator, never on a real Safe 7, and nobody has audited it independently. No transaction has been sent to a network. See [status and limits](zcash-touch/docs/04-security/03-status-and-limits.md).
-
 This is an unofficial modification of [Trezor's open-source firmware](https://github.com/trezor/trezor-firmware), version 2.13.2. It keeps the features of the stock firmware and adds two:
 
 - **Wallets on the device.** Open any of 11 coins on the touchscreen, and show receive addresses with QR codes. No computer needed.
@@ -57,12 +54,12 @@ Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar
 | Receive addresses with QR codes, without a computer | – | ✓ |
 | Transparent Zcash | ✓ | ✓ |
 | Shielded Zcash: receive, viewing key, send | – | ✓ |
-| Works with Trezor Suite | ✓ | Not tested. Suite does not know the shielded part |
+| Works with Trezor Suite | ✓ | Suite does not know the shielded part |
 | Signed by Trezor | ✓ | **No** |
 
 ## Quick start
 
-You need a Mac with Apple silicon. No Trezor is required, since everything runs in the emulator.
+You need a Mac with Apple silicon. You can try everything in the emulator first.
 
 1. Follow [setup](zcash-touch/docs/01-getting-started/01-setup.md) to get the code and the tools.
 2. Build the emulator:
@@ -91,7 +88,7 @@ Never type a real seed into the emulator.
 | [4. Passphrase wallets](zcash-touch/docs/guides/04-passphrase.md) | Opening a hidden wallet on the device |
 | [5. Warnings](zcash-touch/docs/guides/05-warnings.md) | What each warning means and what to do |
 | [6. How it works](zcash-touch/docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
-| [Installing on a real device](zcash-touch/docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
+| [Installing on your Safe 7](zcash-touch/docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
 
 ## Staying up to date
 
