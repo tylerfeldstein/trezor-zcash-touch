@@ -40,7 +40,7 @@ use crate::ui::layout::util::{ContentType, PropsList, RecoveryType};
 use crate::ui::notification::Notification;
 use crate::ui::ui_firmware::{
     DeviceMenuParams, FirmwareUI, SelectMenuItem, MAX_CHECKLIST_ITEMS, MAX_GROUP_SHARE_LINES,
-    MAX_MENU_ITEMS, MAX_WORD_QUIZ_ITEMS,
+    MAX_MENU_ITEMS, MAX_WALLET_ITEMS, MAX_WORD_QUIZ_ITEMS,
 };
 use crate::ui::ModelUI;
 use crate::util::interpolate::Item;
@@ -744,6 +744,22 @@ impl FirmwareUI for UIDelizia {
             FrameMsg::Button(_) => Some(FlowMsg::Confirmed),
         });
         flow::util::single_page(layout)
+    }
+
+    fn show_wallet_list(
+        _title: TString<'static>,
+        _items: heapless::Vec<(TString<'static>, TString<'static>), MAX_WALLET_ITEMS>,
+    ) -> Result<impl LayoutMaybeTrace, Error> {
+        Err::<RootComponent<Empty, ModelUI>, Error>(Error::NotImplementedError)
+    }
+
+    fn show_receive_qr(
+        _title: TString<'static>,
+        _address: TString<'static>,
+        _case_sensitive: bool,
+        _allow_next: bool,
+    ) -> Result<impl LayoutMaybeTrace, Error> {
+        Err::<RootComponent<Empty, ModelUI>, Error>(Error::NotImplementedError)
     }
 
     fn select_word(

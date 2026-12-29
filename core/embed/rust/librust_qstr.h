@@ -56,6 +56,7 @@ static void _librust_qstrs(void) {
   MP_QSTR_NONE;
   MP_QSTR_NORMAL;
   MP_QSTR_NotificationLevel;
+  MP_QSTR_OpenWallets;
   MP_QSTR_PairDevice;
   MP_QSTR_RESUME;
   MP_QSTR_RX_PACKET_LEN;
@@ -137,6 +138,7 @@ static void _librust_qstrs(void) {
   MP_QSTR_address_qr;
   MP_QSTR_allow_cancel;
   MP_QSTR_allow_empty;
+  MP_QSTR_allow_next;
   MP_QSTR_allow_pairing;
   MP_QSTR_amount;
   MP_QSTR_amount_change;
@@ -882,12 +884,14 @@ static void _librust_qstrs(void) {
   MP_QSTR_show_progress;
   MP_QSTR_show_progress_coinjoin;
   MP_QSTR_show_properties;
+  MP_QSTR_show_receive_qr;
   MP_QSTR_show_remaining_shares;
   MP_QSTR_show_share_words;
   MP_QSTR_show_share_words_extended;
   MP_QSTR_show_simple;
   MP_QSTR_show_success;
   MP_QSTR_show_thp_pairing_code;
+  MP_QSTR_show_wallet_list;
   MP_QSTR_show_warning;
   MP_QSTR_sign;
   MP_QSTR_sign_message__bytes_template;

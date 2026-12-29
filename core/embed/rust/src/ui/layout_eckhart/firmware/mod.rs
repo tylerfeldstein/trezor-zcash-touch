@@ -12,6 +12,7 @@ mod homescreen;
 mod keyboard;
 mod progress_screen;
 mod qr_screen;
+mod receive_screen;
 mod regulatory_screen;
 mod select_word_screen;
 mod share_words;
@@ -40,6 +41,7 @@ pub use keyboard::string::{StringInput, StringInputMsg, StringKeyboard, StringKe
 pub use keyboard::word_count_screen::{SelectWordCountMsg, SelectWordCountScreen};
 pub use progress_screen::ProgressScreen;
 pub use qr_screen::{QrMsg, QrScreen};
+pub use receive_screen::{ReceiveMsg, ReceiveScreen};
 pub use regulatory_screen::{RegulatoryMsg, RegulatoryScreen};
 pub use select_word_screen::{SelectWordMsg, SelectWordScreen};
 pub use share_words::{ShareWordsScreen, ShareWordsScreenMsg};

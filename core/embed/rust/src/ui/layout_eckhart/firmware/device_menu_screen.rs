@@ -67,6 +67,7 @@ impl DeviceMenuScreen {
         match msg {
             DeviceMenuMsg::Close => DeviceMenuId::Root,
             DeviceMenuMsg::ReviewFailedBackup => DeviceMenuId::Root,
+            DeviceMenuMsg::OpenWallets => DeviceMenuId::Root,
             DeviceMenuMsg::PairDevice => DeviceMenuId::PairAndConnect,
             DeviceMenuMsg::DisconnectDevice => DeviceMenuId::PairAndConnect,
             DeviceMenuMsg::UnpairDevice(_) => DeviceMenuId::PairAndConnect,
@@ -303,6 +304,9 @@ impl DeviceMenuScreen {
             production_year,
         } = params;
 
+        // The device name is only provided on an initialized device.
+        let wallets_available = device_name.is_some();
+
         let mut screen = Self {
             bounds: Rect::zero(),
             about_items,
@@ -390,7 +394,13 @@ impl DeviceMenuScreen {
 
         screen.register_pair_and_connect_menu(paired_devices, submenu_indices, connected_idx);
         let pin_unset = pin_enabled == Some(false);
-        screen.register_root_menu(backup_failed, backup_needed, pin_unset, connected_subtext);
+        screen.register_root_menu(
+            backup_failed,
+            backup_needed,
+            pin_unset,
+            wallets_available,
+            connected_subtext,
+        );
 
         // Activate the init submenu
         let init_submenu_id = init_submenu_idx
@@ -708,6 +718,7 @@ impl DeviceMenuScreen {
         backup_failed: bool,
         backup_needed: bool,
         pin_unset: bool,
+        wallets_available: bool,
         connected_subtext: Option<TString<'static>>,
     ) {
         let mut items: Vec<MenuItem, MEDIUM_MENU_ITEMS> = Vec::new();
@@ -739,6 +750,13 @@ impl DeviceMenuScreen {
             .with_subtext(Some((TR::buttons__set.into(), None)))
             .light_warn();
             items.add(item);
+        }
+
+        if wallets_available {
+            items.add(MenuItem::return_msg(
+                "Wallets".into(),
+                DeviceMenuMsg::OpenWallets,
+            ));
         }
 
         if self.has_submenu(DeviceMenuId::PairAndConnect) {

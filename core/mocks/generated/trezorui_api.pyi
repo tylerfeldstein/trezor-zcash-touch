@@ -543,6 +543,28 @@ def select_menu(
 
 
 # rust/src/ui/api/firmware_micropython.rs
+def show_wallet_list(
+    *,
+    title: str,
+    items: Iterable[tuple[str, str]],
+) -> LayoutContext[int | UiResult]:
+    """On-device wallet browser list (Eckhart only). Each item is a label and a
+    subtext. Returns index in range `0..len(items)` or CANCELLED."""
+
+
+# rust/src/ui/api/firmware_micropython.rs
+def show_receive_qr(
+    *,
+    title: str,
+    address: str,
+    case_sensitive: bool,
+    allow_next: bool,
+) -> LayoutContext[UiResult]:
+    """Full-screen receive QR code (Eckhart only). Returns INFO to show the address
+    as text, CONFIRMED to advance to the next address, CANCELLED to go back."""
+
+
+# rust/src/ui/api/firmware_micropython.rs
 def select_word(
     *,
     title: str,
@@ -923,6 +945,7 @@ class DeviceMenuResult:
     Close: ClassVar[str]
     ReviewFailedBackup: ClassVar[str]
     DisconnectDevice: ClassVar[str]
+    OpenWallets: ClassVar[str]
     PairDevice: ClassVar[str]
     UnpairDevice: ClassVar[str]
     UnpairAllDevices: ClassVar[str]

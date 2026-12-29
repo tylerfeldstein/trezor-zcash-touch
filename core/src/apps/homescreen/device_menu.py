@@ -240,6 +240,14 @@ async def handle_ReviewFailedBackup() -> None:
     raise ExitDeviceMenu  # return to homescreen
 
 
+async def handle_OpenWallets() -> None:
+    from apps.wallets.browser import browse
+
+    utils.ensure(storage_device.is_initialized())
+
+    await browse()
+
+
 async def handle_DisconnectDevice() -> None:
     utils.ensure(ble.is_connected())
 
@@ -517,6 +525,7 @@ async def handle_RebootToBootloader() -> None:
 _MENU_HANDLERS = {
     DeviceMenuResult.Close: handle_Close,
     DeviceMenuResult.ReviewFailedBackup: handle_ReviewFailedBackup,
+    DeviceMenuResult.OpenWallets: handle_OpenWallets,
     DeviceMenuResult.DisconnectDevice: handle_DisconnectDevice,
     DeviceMenuResult.PairDevice: handle_PairDevice,
     DeviceMenuResult.UnpairAllDevices: handle_UnpairAllDevices,

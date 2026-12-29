@@ -1,0 +1,135 @@
+"""On-device wallet browser: coin list, receive QR code, next address, address text."""
+
+import os
+from typing import TYPE_CHECKING
+
+import pytest
+
+from trezorlib import btc, messages, ripple, stellar
+from trezorlib.tools import parse_path
+
+from .common import close_device_menu, menu_idx, open_device_menu
+
+if TYPE_CHECKING:
+    from trezorlib.debuglink import DebugLink
+    from trezorlib.testing.device_handler import BackgroundDeviceHandler
+
+pytestmark = [pytest.mark.models("eckhart")]
+
+# Published SLIP-14 ("all all all...") vectors, used elsewhere in this test suite.
+VECTORS = [
+    ("Bitcoin", "SegWit", "bc1qannfxke2tfd4l7vhepehpvt05y83v3qsf6nfkk"),
+    (
+        "Bitcoin",
+        "Taproot",
+        "bc1ptxs597p3fnpd8gwut5p467ulsydae3rp9z75hd99w8k3ljr9g9rqx6ynaw",
+    ),
+    ("Ethereum", "Ethereum and tokens", "0x73d0385F4d8E00C5e6504C6030F47BF6212736A8"),
+    ("Solana", "Solana and tokens", "14CCvQzQzHCVgZM3j9soPnXuJXh1RmCfwLVUcdfbZVBS"),
+    ("Tron", "Tron and tokens", "TY72iA3SBtrds3QLYsS7LwYfkzXwAXCRWT"),
+]
+
+
+def _open_wallets(debug: "DebugLink") -> None:
+    open_device_menu(debug)
+    _select(debug, "Wallets")
+
+
+def _select(debug: "DebugLink", label: str) -> None:
+    menu = debug.read_layout().vertical_menu_content()
+    debug.button_actions.navigate_to_menu_item(menu_idx(label, menu))
+
+
+def _qr_text(debug: "DebugLink") -> str:
+    debug.synchronize_at("ReceiveScreen")
+    qr = debug.read_layout().find_unique_value_by_key("qr", default={}, only_type=dict)
+    return qr["text"]
+
+
+def _close(debug: "DebugLink") -> None:
+    debug.click(debug.screen_buttons.menu())
+
+
+def _same(qr: str, address: str) -> bool:
+    # case-insensitive addresses are uppercased to make the QR code smaller
+    return qr == address or qr.lower() == address
+
+
+@pytest.mark.parametrize("coin, account, address", VECTORS)
+def test_receive_vectors(
+    device_handler: "BackgroundDeviceHandler", coin: str, account: str, address: str
+):
+    debug = device_handler.debuglink()
+    _open_wallets(debug)
+    _select(debug, coin)
+    _select(debug, account)
+    assert _same(_qr_text(debug), address)
+
+    for _ in range(3):  # QR, account list, coin list
+        _close(debug)
+    close_device_menu(debug)
+
+
+def test_matches_host_and_next_address(device_handler: "BackgroundDeviceHandler"):
+    debug = device_handler.debuglink()
+
+    session = device_handler.client.get_session()
+    cases = {
+        ("Litecoin", "SegWit"): lambda i: btc.get_address(
+            session,
+            "Litecoin",
+            parse_path(f"m/84h/2h/0h/0/{i}"),
+            script_type=messages.InputScriptType.SPENDWITNESS,
+        ),
+        ("Bitcoin", "Legacy SegWit"): lambda i: btc.get_address(
+            session,
+            "Bitcoin",
+            parse_path(f"m/49h/0h/0h/0/{i}"),
+            script_type=messages.InputScriptType.SPENDP2SHWITNESS,
+        ),
+        ("Zcash", "Transparent"): lambda i: btc.get_address(
+            session, "Zcash", parse_path(f"m/44h/133h/0h/0/{i}")
+        ),
+        ("Dogecoin", "Legacy"): lambda i: btc.get_address(
+            session, "Dogecoin", parse_path(f"m/44h/3h/0h/0/{i}")
+        ),
+    }
+    expected = {k: [f(i) for i in range(3)] for k, f in cases.items()}
+    xrp = ripple.get_address(session, parse_path("m/44h/144h/0h/0/0"))
+    xlm = stellar.get_address(session, parse_path("m/44h/148h/0h"))
+
+    _open_wallets(debug)
+    for (coin, account), addresses in expected.items():
+        _select(debug, coin)
+        _select(debug, account)
+        for i, address in enumerate(addresses):
+            assert _same(_qr_text(debug), address), (coin, account, i)
+            debug.click(debug.screen_buttons.ok())
+        _close(debug)
+        _close(debug)
+
+    for coin, account, address in (
+        ("XRP", "XRP Ledger", xrp),
+        ("Stellar", "Stellar", xlm),
+    ):
+        _select(debug, coin)
+        _select(debug, account)
+        assert _same(_qr_text(debug), address)
+        _close(debug)
+        _close(debug)
+
+    _close(debug)
+    close_device_menu(debug)
+
+
+@pytest.mark.skipif("SAFE7_SCREENSHOTS" not in os.environ, reason="on demand only")
+def test_screenshots(device_handler: "BackgroundDeviceHandler"):
+    debug = device_handler.debuglink()
+    debug.start_recording(os.environ["SAFE7_SCREENSHOTS"])
+    _open_wallets(debug)
+    _select(debug, "Bitcoin")
+    _select(debug, "Taproot")
+    _qr_text(debug)
+    debug.click(debug.screen_buttons.cancel())  # address as text
+    debug.synchronize_at("TextScreen")
+    debug.stop_recording()

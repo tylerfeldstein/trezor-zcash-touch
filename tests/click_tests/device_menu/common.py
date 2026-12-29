@@ -158,6 +158,8 @@ class Menu(Enum):
                     content.append(TR.homescreen__title_backup_needed)
                 if not has_pin:
                     content.append(TR.homescreen__title_pin_not_set)
+            if initialized:
+                content.append("Wallets")
             content.extend([TR.ble__pair_title, TR.words__settings, TR.words__power])
 
             return content

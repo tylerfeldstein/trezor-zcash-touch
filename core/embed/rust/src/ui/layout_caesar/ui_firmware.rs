@@ -33,7 +33,7 @@ use crate::ui::layout::util::{ConfirmValueParams, PropsList, RecoveryType};
 use crate::ui::notification::Notification;
 use crate::ui::ui_firmware::{
     DeviceMenuParams, FirmwareUI, SelectMenuItem, MAX_CHECKLIST_ITEMS, MAX_GROUP_SHARE_LINES,
-    MAX_MENU_ITEMS, MAX_WORD_QUIZ_ITEMS,
+    MAX_MENU_ITEMS, MAX_WALLET_ITEMS, MAX_WORD_QUIZ_ITEMS,
 };
 use crate::ui::{geometry, ModelUI};
 
@@ -735,6 +735,22 @@ impl FirmwareUI for UICaesar {
         // Returning the index of the selected menu item.
         let layout = RootComponent::new(SimpleChoice::menu(labels, danger_items, current));
         Ok(layout)
+    }
+
+    fn show_wallet_list(
+        _title: TString<'static>,
+        _items: heapless::Vec<(TString<'static>, TString<'static>), MAX_WALLET_ITEMS>,
+    ) -> Result<impl LayoutMaybeTrace, Error> {
+        Err::<RootComponent<Empty, ModelUI>, Error>(Error::NotImplementedError)
+    }
+
+    fn show_receive_qr(
+        _title: TString<'static>,
+        _address: TString<'static>,
+        _case_sensitive: bool,
+        _allow_next: bool,
+    ) -> Result<impl LayoutMaybeTrace, Error> {
+        Err::<RootComponent<Empty, ModelUI>, Error>(Error::NotImplementedError)
     }
 
     fn select_word(

@@ -1247,6 +1247,10 @@ impl<'a> MpyBuilder<'a> {
             }
 
             files.add(src, "apps/tron/*.py")?;
+            if cfg!(feature = "layout_eckhart") {
+                // on-device wallet browser, opened from the device menu
+                files.add(src, "apps/wallets/*.py")?;
+            }
             files.add(src, "trezor/enums/Tron*.py")?;
 
             files.add(src, "apps/ripple/*.py")?;

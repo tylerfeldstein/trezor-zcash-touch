@@ -5,10 +5,10 @@ use sys::time::Duration;
 use super::component::Button;
 use super::firmware::{
     ActionBar, Bip39Input, ConfirmHomescreen, DeviceMenuScreen, DurationInput, Header, HeaderMsg,
-    Hint, Homescreen, LabelInput, MnemonicKeyboard, NumberInput, PinKeyboard, ProgressScreen,
-    SelectWordCountScreen, SelectWordScreen, SetBrightnessScreen, ShortMenuVec, Slip39Input,
-    StringKeyboard, TextScreen, TextScreenMsg, ValueInputScreen, ValueInputScreenMsg, VerticalMenu,
-    VerticalMenuScreen, VerticalMenuScreenMsg,
+    Hint, Homescreen, LabelInput, LongMenuGc, MnemonicKeyboard, NumberInput, PinKeyboard,
+    ProgressScreen, ReceiveMsg, ReceiveScreen, SelectWordCountScreen, SelectWordScreen,
+    SetBrightnessScreen, ShortMenuVec, Slip39Input, StringKeyboard, TextScreen, TextScreenMsg,
+    ValueInputScreen, ValueInputScreenMsg, VerticalMenu, VerticalMenuScreen, VerticalMenuScreenMsg,
 };
 use super::theme::firmware::{button_actionbar_danger, button_confirm};
 use super::theme::gradient::Gradient;
@@ -30,7 +30,7 @@ use crate::ui::component::text::paragraphs::{
 use crate::ui::component::text::TextStyle;
 #[cfg(feature = "ble")]
 use crate::ui::component::{BLEHandler, BLEHandlerMode};
-use crate::ui::component::{ComponentExt as _, Empty, FormattedText, Timeout};
+use crate::ui::component::{ComponentExt as _, Empty, FormattedText, Qr, Timeout};
 use crate::ui::flow::FlowMsg;
 use crate::ui::geometry::{Alignment, LinearPlacement, Offset};
 use crate::ui::layout::menu_item_intent::MenuItemIntent;
@@ -41,7 +41,7 @@ use crate::ui::layout::util::{
 use crate::ui::notification::Notification;
 use crate::ui::ui_firmware::{
     DeviceMenuParams, FirmwareUI, SelectMenuItem, MAX_CHECKLIST_ITEMS, MAX_GROUP_SHARE_LINES,
-    MAX_MENU_ITEMS, MAX_WORD_QUIZ_ITEMS,
+    MAX_MENU_ITEMS, MAX_WALLET_ITEMS, MAX_WORD_QUIZ_ITEMS,
 };
 use crate::ui::ModelUI;
 use crate::util::interpolate;
@@ -915,6 +915,52 @@ impl FirmwareUI for UIEckhart {
                 VerticalMenuScreenMsg::Close => Some(FlowMsg::Confirmed),
                 _ => None,
             });
+
+        flow::util::single_page(screen)
+    }
+
+    fn show_wallet_list(
+        title: TString<'static>,
+        items: heapless::Vec<(TString<'static>, TString<'static>), MAX_WALLET_ITEMS>,
+    ) -> Result<impl LayoutMaybeTrace, Error> {
+        let mut menu = VerticalMenu::<LongMenuGc>::empty();
+        for (text, subtext) in &items {
+            menu.item(if subtext.is_empty() {
+                Button::new_menu_item(*text, theme::menu_item_title())
+            } else {
+                Button::new_menu_item_with_subtext(
+                    *text,
+                    theme::menu_item_title(),
+                    *subtext,
+                    &theme::TEXT_MENU_ITEM_SUBTITLE,
+                )
+            });
+        }
+        let screen = VerticalMenuScreen::new(menu)
+            .with_header(Header::new(title).with_close_button())
+            .map(move |msg| match msg {
+                VerticalMenuScreenMsg::Selected(i) => Some(FlowMsg::Choice(i)),
+                VerticalMenuScreenMsg::Close => Some(FlowMsg::Cancelled),
+                _ => None,
+            });
+
+        flow::util::single_page(screen)
+    }
+
+    fn show_receive_qr(
+        title: TString<'static>,
+        address: TString<'static>,
+        case_sensitive: bool,
+        allow_next: bool,
+    ) -> Result<impl LayoutMaybeTrace, Error> {
+        let qr = address
+            .map(|s| Qr::new(s, case_sensitive))
+            .map_err(|_| Error::ValueError(c"Invalid QR code"))?;
+        let screen = ReceiveScreen::new(title, qr, allow_next).map(|msg| match msg {
+            ReceiveMsg::Close => Some(FlowMsg::Cancelled),
+            ReceiveMsg::ShowAddress => Some(FlowMsg::Info),
+            ReceiveMsg::NextAddress => Some(FlowMsg::Confirmed),
+        });
 
         flow::util::single_page(screen)
     }

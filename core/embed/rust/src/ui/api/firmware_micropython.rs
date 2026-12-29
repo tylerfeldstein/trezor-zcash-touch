@@ -25,7 +25,7 @@ use crate::ui::layout::util::{upy_disable_animation, RecoveryType};
 use crate::ui::notification::{Notification, NotificationLevel, NOTIFICATION_LEVEL_OBJ};
 use crate::ui::ui_firmware::{
     FirmwareUI, SelectMenuItem, MAX_CHECKLIST_ITEMS, MAX_GROUP_SHARE_LINES, MAX_MENU_ITEMS,
-    MAX_WORD_QUIZ_ITEMS,
+    MAX_WALLET_ITEMS, MAX_WORD_QUIZ_ITEMS,
 };
 use crate::ui::ModelUI;
 
@@ -740,6 +740,35 @@ extern "C" fn new_select_menu(n_args: usize, args: *const Obj, kwargs: *mut Map)
         let current = kwargs.get(Qstr::MP_QSTR_current)?.try_into()?;
 
         let layout = ModelUI::select_menu(items, current)?;
+        Ok(LayoutObj::new_root(layout)?.into())
+    };
+    unsafe { util::try_with_args_and_kwargs(n_args, args, kwargs, block) }
+}
+
+extern "C" fn new_show_wallet_list(n_args: usize, args: *const Obj, kwargs: *mut Map) -> Obj {
+    let block = move |_args: &[Obj], kwargs: &Map| {
+        let title: TString = kwargs.get(Qstr::MP_QSTR_title)?.try_into()?;
+        let items_iterable: Obj = kwargs.get(Qstr::MP_QSTR_items)?;
+        let mut items = Vec::<(TString<'static>, TString<'static>), MAX_WALLET_ITEMS>::new();
+        for item in IterBuf::new().try_iterate(items_iterable)? {
+            let [text, subtext]: [TString; 2] = util::iter_into_array(item)?;
+            items.push((text, subtext)).map_err(|_| Error::OutOfRange)?;
+        }
+
+        let layout = ModelUI::show_wallet_list(title, items)?;
+        Ok(LayoutObj::new_root(layout)?.into())
+    };
+    unsafe { util::try_with_args_and_kwargs(n_args, args, kwargs, block) }
+}
+
+extern "C" fn new_show_receive_qr(n_args: usize, args: *const Obj, kwargs: *mut Map) -> Obj {
+    let block = move |_args: &[Obj], kwargs: &Map| {
+        let title: TString = kwargs.get(Qstr::MP_QSTR_title)?.try_into()?;
+        let address: TString = kwargs.get(Qstr::MP_QSTR_address)?.try_into()?;
+        let case_sensitive: bool = kwargs.get(Qstr::MP_QSTR_case_sensitive)?.try_into()?;
+        let allow_next: bool = kwargs.get(Qstr::MP_QSTR_allow_next)?.try_into()?;
+
+        let layout = ModelUI::show_receive_qr(title, address, case_sensitive, allow_next)?;
         Ok(LayoutObj::new_root(layout)?.into())
     };
     unsafe { util::try_with_args_and_kwargs(n_args, args, kwargs, block) }
@@ -1817,6 +1846,26 @@ pub static mp_module_trezorui_api: Module = obj_module! {
     ///     `MenuItemIntent`. Returns index in range `0..len(items)`."""
     Qstr::MP_QSTR_select_menu => obj_fn_kw!(0, new_select_menu).as_obj(),
 
+    /// def show_wallet_list(
+    ///     *,
+    ///     title: str,
+    ///     items: Iterable[tuple[str, str]],
+    /// ) -> LayoutContext[int | UiResult]:
+    ///     """On-device wallet browser list (Eckhart only). Each item is a label and a
+    ///     subtext. Returns index in range `0..len(items)` or CANCELLED."""
+    Qstr::MP_QSTR_show_wallet_list => obj_fn_kw!(0, new_show_wallet_list).as_obj(),
+
+    /// def show_receive_qr(
+    ///     *,
+    ///     title: str,
+    ///     address: str,
+    ///     case_sensitive: bool,
+    ///     allow_next: bool,
+    /// ) -> LayoutContext[UiResult]:
+    ///     """Full-screen receive QR code (Eckhart only). Returns INFO to show the address
+    ///     as text, CONFIRMED to advance to the next address, CANCELLED to go back."""
+    Qstr::MP_QSTR_show_receive_qr => obj_fn_kw!(0, new_show_receive_qr).as_obj(),
+
     /// def select_word(
     ///     *,
     ///     title: str,
@@ -2166,6 +2215,7 @@ pub static mp_module_trezorui_api: Module = obj_module! {
     ///     Close: ClassVar[str]
     ///     ReviewFailedBackup: ClassVar[str]
     ///     DisconnectDevice: ClassVar[str]
+    ///     OpenWallets: ClassVar[str]
     ///     PairDevice: ClassVar[str]
     ///     UnpairDevice: ClassVar[str]
     ///     UnpairAllDevices: ClassVar[str]

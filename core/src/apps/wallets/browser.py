@@ -1,0 +1,140 @@
+from typing import TYPE_CHECKING
+
+import trezorui_api
+from trezor.ui.layouts.common import interact
+
+from . import accounts
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from .accounts import Account
+
+# NOTE: texts are English-only for now, they are not in the translation blobs signed
+# by the vendor.
+
+
+async def browse() -> None:
+    """Entry point: pick a wallet, then a coin, then show receive addresses."""
+    seed = await _select_seed()
+    if seed is None:
+        return
+
+    while True:
+        choice = await _choose("Wallets", accounts.COINS)
+        if choice is None:
+            return
+        name, ticker = accounts.COINS[choice]
+        await _browse_coin(seed, name, ticker)
+
+
+async def _select_seed() -> bytes | None:
+    """Seed of the standard wallet, or of a passphrase wallet if the user wants one.
+
+    The seed of a passphrase wallet is kept only while the browser is open, it is never
+    written to the session cache.
+    """
+    from apps.common import mnemonic, passphrase
+    from apps.common.seed import raise_if_not_initialized
+
+    raise_if_not_initialized()
+
+    if passphrase.is_enabled():
+        choice = await _choose(
+            "Open wallet",
+            (("Standard wallet", ""), ("Passphrase wallet", "Enter on this device")),
+        )
+        if choice is None:
+            return None
+        if choice == 1:
+            from trezor.ui.layouts import request_passphrase_on_device
+
+            text = await request_passphrase_on_device(passphrase.MAX_PASSPHRASE_LEN)
+            return mnemonic.get_seed(text)
+
+    return mnemonic.get_seed()
+
+
+async def _browse_coin(seed: bytes, name: str, ticker: str) -> None:
+    account_types = accounts.for_coin(name)
+    account_no = 0
+
+    while True:
+        items = [(a.name, f"{ticker} account #{account_no + 1}") for a in account_types]
+        items.append(("Other account", ""))
+
+        choice = await _choose(name, items)
+        if choice is None:
+            return
+        if choice < len(account_types):
+            await _receive(seed, account_types[choice], ticker, account_no)
+        else:
+            selected = await _choose(
+                name,
+                [(f"Account #{i + 1}", "") for i in range(accounts.MAX_ACCOUNTS)],
+            )
+            if selected is not None:
+                account_no = selected
+
+
+async def _receive(seed: bytes, account: Account, ticker: str, account_no: int) -> None:
+    from apps.common.paths import address_n_to_str
+
+    index = 0
+    with account.keychain(seed) as keychain:
+        while True:
+            path = account.path(account_no, index)
+            address = account.address(keychain, path)
+
+            title = f"{ticker} #{account_no + 1}"
+            if account.fresh_addresses:
+                title += f" / {index + 1}"
+
+            with trezorui_api.show_receive_qr(
+                title=title,
+                address=address,
+                case_sensitive=account.case_sensitive,
+                allow_next=account.fresh_addresses,
+            ) as layout:
+                result = await interact(layout, None, raise_on_cancel=None)
+
+            if result is trezorui_api.CONFIRMED:
+                index = (index + 1) % accounts.GAP_LIMIT
+            elif result is trezorui_api.INFO:
+                await _show_address_text(
+                    address,
+                    f"{ticker} {account.name}",
+                    address_n_to_str(path),
+                    account.case_sensitive,
+                )
+            else:
+                return
+
+
+async def _show_address_text(
+    address: str, account_name: str, path: str, case_sensitive: bool
+) -> None:
+    from trezor.enums import ButtonRequestType
+
+    with trezorui_api.flow_get_address(
+        address=address,
+        title="Receive address",
+        subtitle=account_name,
+        description=None,
+        hint=None,
+        chunkify=len(address) <= 100,
+        address_qr=address,
+        case_sensitive=case_sensitive,
+        account=account_name,
+        path=path,
+        xpubs=(),
+        br_code=ButtonRequestType.Address,
+        br_name="wallets_address",
+    ) as layout:
+        await interact(layout, None, raise_on_cancel=None)
+
+
+async def _choose(title: str, items: Iterable[tuple[str, str]]) -> int | None:
+    with trezorui_api.show_wallet_list(title=title, items=items) as layout:
+        result = await interact(layout, None, raise_on_cancel=None)
+    return result if isinstance(result, int) else None

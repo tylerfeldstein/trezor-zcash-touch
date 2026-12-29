@@ -18,6 +18,7 @@ pub const MAX_CHECKLIST_ITEMS: usize = 3;
 pub const MAX_WORD_QUIZ_ITEMS: usize = 3;
 pub const MAX_GROUP_SHARE_LINES: usize = 4;
 pub const MAX_MENU_ITEMS: usize = 6;
+pub const MAX_WALLET_ITEMS: usize = 32;
 
 pub const MAX_PAIRED_DEVICES: usize = 8; // Maximum number of paired devices in the device menu
 
@@ -389,6 +390,18 @@ pub trait FirmwareUI {
     fn select_menu(
         items: heapless::Vec<SelectMenuItem, MAX_MENU_ITEMS>,
         current: usize,
+    ) -> Result<impl LayoutMaybeTrace, Error>;
+
+    fn show_wallet_list(
+        title: TString<'static>,
+        items: heapless::Vec<(TString<'static>, TString<'static>), MAX_WALLET_ITEMS>,
+    ) -> Result<impl LayoutMaybeTrace, Error>;
+
+    fn show_receive_qr(
+        title: TString<'static>,
+        address: TString<'static>,
+        case_sensitive: bool,
+        allow_next: bool,
     ) -> Result<impl LayoutMaybeTrace, Error>;
 
     fn select_word(

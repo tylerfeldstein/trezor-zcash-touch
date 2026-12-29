@@ -9,6 +9,7 @@ pub enum DeviceMenuMsg {
     Close,
     // Root menu
     ReviewFailedBackup,
+    OpenWallets, // on-device wallet browser
 
     // "Pair & Connect"
     PairDevice,       // pair a new device
@@ -47,6 +48,7 @@ impl DeviceMenuMsg {
         match self {
             Self::Close => Qstr::MP_QSTR_Close,
             Self::ReviewFailedBackup => Qstr::MP_QSTR_ReviewFailedBackup,
+            Self::OpenWallets => Qstr::MP_QSTR_OpenWallets,
             Self::PairDevice => Qstr::MP_QSTR_PairDevice,
             Self::DisconnectDevice => Qstr::MP_QSTR_DisconnectDevice,
             Self::UnpairDevice(_) => Qstr::MP_QSTR_UnpairDevice,
@@ -86,6 +88,7 @@ static DEVICE_MENU_RESULT_TYPE: FullType = obj_type! {
     locals: &obj_dict!(obj_map! {
         Qstr::MP_QSTR_Close => Qstr::MP_QSTR_Close.to_obj(),
         Qstr::MP_QSTR_ReviewFailedBackup => Qstr::MP_QSTR_ReviewFailedBackup.to_obj(),
+        Qstr::MP_QSTR_OpenWallets => Qstr::MP_QSTR_OpenWallets.to_obj(),
         Qstr::MP_QSTR_PairDevice => Qstr::MP_QSTR_PairDevice.to_obj(),
         Qstr::MP_QSTR_DisconnectDevice => Qstr::MP_QSTR_DisconnectDevice.to_obj(),
         Qstr::MP_QSTR_UnpairDevice => Qstr::MP_QSTR_UnpairDevice.to_obj(),
