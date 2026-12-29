@@ -54,6 +54,7 @@ Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar
 | Receive addresses with QR codes, without a computer | – | ✓ |
 | Transparent Zcash | ✓ | ✓ |
 | Shielded Zcash: receive, viewing key, send | – | ✓ |
+| Touching the screen does not wake the device | Has to be turned on | [Default](zcash-touch/docs/02-design/05-sleep.md) |
 | Works with Trezor Suite | ✓ | Suite does not know the shielded part |
 | Signed by Trezor | ✓ | **No** |
 

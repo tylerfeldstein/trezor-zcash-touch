@@ -504,9 +504,11 @@ def set_tap_to_wake(enable: bool) -> None:
 
 def get_tap_to_wake() -> bool:
     """
-    Get tap to wake enable, default to true if not set.
+    Get tap to wake enable, default to false if not set.
     """
-    return not common.get_bool(_NAMESPACE, _DISABLE_TAP_TO_WAKE, True)
+    # Unlike stock firmware, an unset value means disabled, so that the screen does
+    # not wake up in a pocket. `set_tap_to_wake(True)` stores an explicit false byte.
+    return common.get(_NAMESPACE, _DISABLE_TAP_TO_WAKE, True) == common._FALSE_BYTE
 
 
 def set_ble(enable: bool) -> None:

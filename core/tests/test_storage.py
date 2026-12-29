@@ -19,6 +19,14 @@ class TestConfig(unittest.TestCase):
         device.set_u2f_counter(0)
         self.assertEqual(device.next_u2f_counter(), 1)
 
+    def test_tap_to_wake(self):
+        # disabled unless the user enabled it
+        self.assertFalse(device.get_tap_to_wake())
+        device.set_tap_to_wake(True)
+        self.assertTrue(device.get_tap_to_wake())
+        device.set_tap_to_wake(False)
+        self.assertFalse(device.get_tap_to_wake())
+
     if utils.USE_THP:
 
         def test_cred_auth_key_counter(self):

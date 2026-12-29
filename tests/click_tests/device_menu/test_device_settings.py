@@ -135,8 +135,8 @@ def test_toggle_tap_to_wake(device_handler: "BackgroundDeviceHandler"):
 
     assert features.initialized is True
     assert features.pin_protection is False
-    # Default must be enabled on a fresh device
-    assert features.tap_to_wake is True
+    # Default must be disabled on a fresh device, only the button wakes it up
+    assert features.tap_to_wake is False
 
     tap_to_wake_original = features.tap_to_wake
 
