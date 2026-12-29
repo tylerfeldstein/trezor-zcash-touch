@@ -9,6 +9,8 @@ import pytest
 from trezorlib import btc, messages, ripple, stellar
 from trezorlib.tools import parse_path
 
+from ..common import CommonPass
+from ..test_passphrase_bde import enter_passphrase, input_passphrase
 from .common import close_device_menu, menu_idx, open_device_menu
 
 if TYPE_CHECKING:
@@ -160,3 +162,28 @@ def test_screenshots(
     debug.click(debug.screen_buttons.vertical_menu_items()[0])
     debug.synchronize_at("QrScreen")  # stock QR screen
     debug.stop_recording()
+
+
+@pytest.mark.setup_client(passphrase=True)
+def test_passphrase_wallet(device_handler: "BackgroundDeviceHandler"):
+    """A passphrase entered on the device opens a different wallet."""
+    debug = device_handler.debuglink()
+    _open_wallets(debug)
+    _select(debug, "Passphrase wallet")
+    debug.synchronize_at("StringKeyboard")
+    input_passphrase(debug, CommonPass.SHORT)
+    enter_passphrase(debug)
+    _open_account(debug, "Zcash", "Shielded")
+    # from `zcash-bridge address`
+    assert _qr_text(debug) == (
+        "u18ksl7xynpkf20ljyhw3qmhnhkmmfzzntfm7mx5yvpmhahkv5tjj6p9m283r3ulaauqhw00wr0xrss0ww2s3r43xfhyxfryskgqmfd6vu"
+    )
+
+
+@pytest.mark.setup_client(passphrase=True)
+def test_standard_wallet(device_handler: "BackgroundDeviceHandler"):
+    debug = device_handler.debuglink()
+    _open_wallets(debug)
+    _select(debug, "Standard wallet")
+    _open_account(debug, "Bitcoin", "SegWit")
+    assert _same(_qr_text(debug), VECTORS[0][2])
