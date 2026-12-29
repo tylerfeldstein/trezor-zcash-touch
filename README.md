@@ -1,16 +1,112 @@
-# Trezor Safe 7, custom firmware
+<div align="center">
 
-Trezor's open-source firmware with two additions:
+# Trezor Zcash Touch
 
-- **Wallets on the device.** Browse coins and accounts, and show receive addresses with QR codes, using only the touchscreen.
-- **Shielded Zcash.** Receive addresses, viewing key export, and transaction signing for the Orchard and Ironwood pools.
+**Shielded Zcash and a touchscreen wallet browser for the Trezor Safe 7**
 
-Everything from the stock firmware stays. The code has only run on the emulator, and nobody has audited it. Do not use it with real funds. See [status and limits](docs/04-security/03-status-and-limits.md).
+<img src="docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
+&nbsp;&nbsp;
+<img src="docs/images/zcash.gif" width="250" alt="Opening a shielded Zcash address">
+&nbsp;&nbsp;
+<img src="docs/images/send.gif" width="250" alt="Checking a shielded payment">
+
+[Quick start](#quick-start) · [Guides](#guides) · [How it works](docs/guides/06-how-it-works.md) · [All documentation](docs/README.md)
+
+</div>
+
+> [!WARNING]
+> **Experimental. Do not use it with real funds.** It has only run on the emulator, never on a real Safe 7, and nobody has audited it independently. No transaction has been sent to a network. See [status and limits](docs/04-security/03-status-and-limits.md).
+
+This is an unofficial modification of [Trezor's open-source firmware](https://github.com/trezor/trezor-firmware), version 2.13.2. It keeps the features of the stock firmware and adds two:
+
+- **Wallets on the device.** Open any of 11 coins on the touchscreen, and show receive addresses with QR codes. No computer needed.
+- **Shielded Zcash.** Private receive addresses, viewing key export, and signing for the Orchard and Ironwood pools. The device checks every part of a transaction before it asks you.
+
+## What it looks like
+
+### Receive any coin
+
+| Pick a coin | Pick an account | Scan | Compare the text |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/coins.png" width="180" alt="List of coins"> | <img src="docs/images/bitcoin.png" width="180" alt="Bitcoin account types"> | <img src="docs/images/bitcoin-qr.png" width="180" alt="QR code of a Bitcoin address"> | <img src="docs/images/bitcoin-address.png" width="180" alt="Bitcoin address as text"> |
+
+Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar, Tron and Ravencoin.
+
+### Send shielded Zcash
+
+| Recipient | Amount | Memo | Total and fee |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/send-address.png" width="180" alt="Shielded address of the recipient"> | <img src="docs/images/send-amount.png" width="180" alt="Amount"> | <img src="docs/images/send-memo.png" width="180" alt="Memo"> | <img src="docs/images/send-total.png" width="180" alt="Total and fee, hold to sign"> |
+
+### Get warned
+
+| High fee | Payment you could not find again | Backup too short |
+| :---: | :---: | :---: |
+| <img src="docs/images/warning-fee.png" width="180" alt="Warning about a high fee"> | <img src="docs/images/warning-hidden.png" width="180" alt="Warning about a hidden payment"> | <img src="docs/images/refused-20-words.png" width="180" alt="Shielded Zcash refused with a 20-word backup"> |
+
+## Compared with the stock firmware
+
+| | Stock 2.13.2 | This firmware |
+| --- | :---: | :---: |
+| Everything in the stock firmware | ✓ | ✓ |
+| Browse coins and accounts on the device | – | ✓ |
+| Receive addresses with QR codes, without a computer | – | ✓ |
+| Transparent Zcash | ✓ | ✓ |
+| Shielded Zcash: receive, viewing key, send | – | ✓ |
+| Works with Trezor Suite | ✓ | Not tested. Suite does not know the shielded part |
+| Signed by Trezor | ✓ | **No** |
+
+## Quick start
+
+You need a Mac with Apple silicon. No Trezor is required, since everything runs in the emulator.
+
+1. Follow [setup](docs/01-getting-started/01-setup.md) to get the code and the tools.
+2. Build the emulator:
+
+   ```bash
+   tools/build-emulator.sh
+   ```
+
+3. Start it with a public test wallet:
+
+   ```bash
+   source tools/env.sh && cd trezor-firmware && ./core/emu.py -s -t
+   ```
+
+4. Tap the bar at the bottom of the homescreen, then **Wallets**.
+
+Never type a real seed into the emulator.
+
+## Guides
+
+| Guide | |
+| --- | --- |
+| [1. Browse wallets and receive](docs/guides/01-wallets.md) | Coins, accounts, QR codes, next address |
+| [2. Receive shielded Zcash](docs/guides/02-receive-zcash.md) | Which backup you need, private addresses, viewing key |
+| [3. Send shielded Zcash](docs/guides/03-send-zcash.md) | The whole path from an unsigned to a finished transaction |
+| [4. Passphrase wallets](docs/guides/04-passphrase.md) | Opening a hidden wallet on the device |
+| [5. Warnings](docs/guides/05-warnings.md) | What each warning means and what to do |
+| [6. How it works](docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
+| [Installing on a real device](docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
+
+## Security
+
+The connected computer is assumed to be hostile. The device recomputes commitments, encrypted notes, fee and digest, and refuses what does not match. Curve arithmetic and signatures come from the official `orchard` crate. We wrote none of our own.
+
+- [Threat model](docs/04-security/01-threat-model.md)
+- [Internal review](docs/04-security/04-review-2026-12-29.md). It does not replace an audit.
+- [How it is tested](docs/01-getting-started/03-testing.md): hostile hosts, malformed data, and transactions checked by the official Zcash verifier
+
+## Repository
 
 | Path | Content |
 | --- | --- |
-| `trezor-firmware/` | Submodule: our fork, branch `safe7/main`, based on tag `core/v2.13.2` |
-| `tools/` | Scripts to build and test, and `zcash-bridge`, the host side of shielded signing |
+| `trezor-firmware/` | Submodule: fork of Trezor's firmware, branch `safe7/main` |
+| `tools/` | Scripts to build, test and record, and `zcash-bridge`, the computer's side of shielded signing |
 | `docs/` | [Documentation](docs/README.md), one topic per file |
 
-Start with [setup](docs/01-getting-started/01-setup.md).
+## License and trademarks
+
+[GPL-3.0](LICENSE). Parts of the firmware have other licenses, listed in `trezor-firmware/LICENSE.md`.
+
+This project is not affiliated with, endorsed by or supported by Trezor, SatoshiLabs or the Zcash organizations. Trezor and Zcash are names of their owners. Please do not report problems with this firmware to them.
