@@ -71,15 +71,15 @@ def frame(screen: Image.Image) -> Image.Image:
     return image.crop(CROP)
 
 
-def _quantize(image: Image.Image) -> Image.Image:
+def _quantize(image: Image.Image, colors: int = TRANSPARENT) -> Image.Image:
     """GIF has no partial transparency, so a pixel is either visible or not."""
-    result = image.convert("RGB").quantize(TRANSPARENT, dither=Image.Dither.NONE)
+    result = image.convert("RGB").quantize(colors, dither=Image.Dither.NONE)
     # Any color which is not in the picture, or it could be merged with another one.
-    palette = result.getpalette()[: 3 * TRANSPARENT]
-    palette += [0] * (3 * TRANSPARENT - len(palette))
+    palette = result.getpalette()[: 3 * colors]
+    palette += [0] * (3 * colors - len(palette))
     result.putpalette([*palette, 255, 0, 255])
     hidden = image.getchannel("A").point(lambda v: 255 * (v < 128))
-    result.paste(TRANSPARENT, (0, 0), hidden)
+    result.paste(colors, (0, 0), hidden)
     return result
 
 
@@ -114,7 +114,8 @@ def gif(scene: Path, shots: list, out: Path) -> None:
 def main(raw: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for old in (*out.glob("*.png"), *out.glob("*.gif")):
-        old.unlink()
+        if not old.name.startswith("app-"):  # from render-vizor-media.py
+            old.unlink()
     for scene in sorted(p for p in raw.iterdir() if (p / "shots.json").exists()):
         shots = json.loads((scene / "shots.json").read_text())
         for name, file in shots:
@@ -126,4 +127,5 @@ def main(raw: Path, out: Path) -> None:
     print(f"{len(list(out.glob('*.png')))} screenshots, {len(GIFS)} animations: {out}")
 
 
-main(Path(sys.argv[1]), Path(sys.argv[2]))
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]))

@@ -44,11 +44,33 @@ The device checks the hidden parts of the transaction, then shows what they cont
 
 ### Use it with a wallet app
 
-Turn on Vizor mode once. After that, [Vizor](https://vizor.cash) finds the device over USB.
+[Vizor](https://vizor.cash) on the left, the device on the right, during the same payment. The app prepares it, the device checks and signs it.
 
-| | 1. Pick Vizor mode | 2. Turn it on | 3. Add the account |
-| :---: | :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/vizor.gif" width="180" alt="Turning on Vizor mode and adding an account"> | <img src="zcash-touch/docs/images/vizor-menu.png" width="180" alt="Vizor mode at the end of the list of wallets"> | <img src="zcash-touch/docs/images/vizor-turn-on.png" width="180" alt="Question before Vizor mode is turned on"> | <img src="zcash-touch/docs/images/vizor-add-account.png" width="180" alt="Question before the viewing key is shared"> |
+<img src="zcash-touch/docs/images/app-payment.gif" width="860" alt="A payment from start to end, in Vizor and on the device">
+
+**Add the device.** Vizor asks for the viewing key, the device asks you.
+
+<img src="zcash-touch/docs/images/app-1-add.png" width="860" alt="Vizor waits while the device asks whether to share the viewing key">
+
+**Receive.** Both show the same address. Trust the one on the device.
+
+<img src="zcash-touch/docs/images/app-2-receive.png" width="860" alt="The same shielded address in Vizor and on the device">
+
+**Sign.** The device shows what the transaction really contains, whatever the app says.
+
+<img src="zcash-touch/docs/images/app-7-sign.png" width="860" alt="Vizor waits while the device shows the total and the fee">
+
+**Sent.**
+
+<img src="zcash-touch/docs/images/app-8-sent.png" width="860" alt="Vizor shows the completed payment">
+
+To set it up, turn on Vizor mode once. After that, Vizor finds the device over USB.
+
+| | 1. Pick Vizor mode | 2. Turn it on |
+| :---: | :---: | :---: |
+| <img src="zcash-touch/docs/images/vizor.gif" width="180" alt="Turning on Vizor mode and adding an account"> | <img src="zcash-touch/docs/images/vizor-menu.png" width="180" alt="Vizor mode at the end of the list of wallets"> | <img src="zcash-touch/docs/images/vizor-turn-on.png" width="180" alt="Question before Vizor mode is turned on"> |
+
+[Use the Vizor wallet](zcash-touch/docs/guides/07-vizor.md) has every step.
 
 ### Know where your coins go
 
@@ -208,7 +230,7 @@ Better yet, hire me. My hardware wallet is very well protected, mostly because t
 
 ## Credits and license
 
-Built on [Trezor's firmware](https://github.com/trezor/trezor-firmware). The Zcash cryptography is the [`orchard`](https://github.com/zcash/orchard) crate and its relatives, by the Zcash developers.
+Built on [Trezor's firmware](https://github.com/trezor/trezor-firmware). The Zcash cryptography is the [`orchard`](https://github.com/zcash/orchard) crate and its relatives, by the Zcash developers. The pictures of the app show [Vizor](https://github.com/chainapsis/vizor-wallet) with made-up coins.
 
 Released under [GPL-3.0](COPYING), like most of the firmware. [Licenses](zcash-touch/docs/05-maintenance/03-licenses.md) lists every part.
 
