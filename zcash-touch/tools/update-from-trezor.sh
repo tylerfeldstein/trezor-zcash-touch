@@ -42,6 +42,8 @@ fork=$(git merge-base "$ours" "$commit")
 # Trezor's releases can conflict with each other, in files that we never changed. There
 # Trezor's new version is right.
 changed_by_us() { ! git diff --quiet "$base" "$ours" -- "$1"; }
+# Files that we removed stay removed.
+removed_by_us() { ! git cat-file -e "$ours:$1" 2>/dev/null && git cat-file -e "$base:$1" 2>/dev/null; }
 echo "$(git rev-list --count "$fork..$commit") new commits in $target"
 echo; echo "Changes to look at closely:"
 git diff --stat=100 "$fork" "$commit" -- core/src/apps/zcash core/src/apps/bitcoin \
@@ -61,6 +63,7 @@ if [ "$action" = check ]; then
     echo "Conflicts to resolve by hand or by regenerating the file:"
     skipped=0
     while read -r file; do
+      if removed_by_us "$file"; then continue; fi
       if changed_by_us "$file"; then echo "  $file"; else skipped=$((skipped + 1)); fi
     done < <(echo "$result" | tail -n +2)
     echo "($skipped more in files we never changed, merge takes Trezor's version)"
@@ -86,6 +89,7 @@ if ! output=$(git merge --no-edit -m "Merge Trezor firmware $target" "$commit" 2
     echo "$output" | tail -20; die "The merge did not start. You are on branch $branch"
   fi
   while read -r file; do
+    if removed_by_us "$file"; then git rm -q "$file"; continue; fi
     changed_by_us "$file" && continue
     if git cat-file -e "$commit:$file" 2>/dev/null; then git checkout "$commit" -- "$file"; else git rm -q --cached "$file"; rm -f "$root/trezor-firmware/${file:?}"; fi
   done < <(git diff --name-only --diff-filter=U)
