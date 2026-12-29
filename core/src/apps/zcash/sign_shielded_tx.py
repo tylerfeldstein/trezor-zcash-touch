@@ -51,7 +51,7 @@ class Payment:
         address: str,
         amount: int,
         description: str,
-        memo: AnyBytes | None = None,
+        memo: bytes | None = None,
         recoverable: bool = True,
     ) -> None:
         self.address = address
@@ -137,6 +137,12 @@ class Signer:
         self.step = 0
 
     def _advance(self) -> None:
+        import gc
+
+        # Without this, what we keep ends up scattered between garbage. In a large
+        # transaction no space is left in one piece for the confirmation screens.
+        gc.collect()
+
         self.step += 1
         self.progress.report(1000 * self.step // self.steps)
 
@@ -262,8 +268,9 @@ class Signer:
             # Change addresses are never shown to anyone, so it has to be our change.
             self.total_change += amount
             return
-        if memo is not None and _is_memo_empty(memo):
-            memo = None
+        if memo is not None:
+            # Most of the 512 bytes are padding, do not keep it for each payment.
+            memo = None if _is_memo_empty(memo) else _strip_memo(memo)
         if amount == 0 and memo is None:
             # Padding, which hides the number of real outputs.
             return
@@ -402,13 +409,16 @@ def _is_memo_empty(memo: AnyBytes) -> bool:
     return memo[0] in (0x00, 0xF6) and not any(memo[1:])
 
 
-async def _confirm_memo(memo: AnyBytes) -> None:
-    from trezor.ui.layouts import confirm_blob
-
+def _strip_memo(memo: AnyBytes) -> bytes:
+    """Remove the padding after a memo (ZIP 302)."""
     length = len(memo)
     while length and memo[length - 1] == 0:
         length -= 1
-    content = bytes(memo[:length])
+    return bytes(memoryview(memo)[:length])
+
+
+async def _confirm_memo(content: bytes) -> None:
+    from trezor.ui.layouts import confirm_blob
 
     # The font does not have all characters. Show the bytes rather than hide something.
     if all(byte == 0x0A or 0x20 <= byte < 0x7F for byte in content):

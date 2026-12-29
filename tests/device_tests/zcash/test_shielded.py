@@ -135,6 +135,24 @@ def test_sign(session: Session, name: str):
         path.write_text(json.dumps(result))
 
 
+def test_largest(session: Session):
+    """The largest transaction which is accepted has to fit into memory."""
+    tx = copy.deepcopy(VECTORS["send"])
+    tx["ironwood"] *= 25
+    screens: list[str] = []
+    signatures = _sign(session, tx, screens)
+    # address, amount and memo of each payment, and the total
+    assert len(screens) == 25 * 3 + 1
+    assert _compact("0.1025 ZEC") in screens[-1]
+    assert [s.index for s in signatures] == [
+        i for i, action in enumerate(tx["ironwood"]) if action["spend"] is not None
+    ]
+
+    tx["ironwood"].append(tx["ironwood"][0])
+    with pytest.raises(TrezorFailure, match="too large"):
+        _sign(session, tx)
+
+
 def _flip(data: str, offset: int) -> str:
     raw = bytearray.fromhex(data)
     raw[offset] ^= 1
