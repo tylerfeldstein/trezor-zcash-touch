@@ -59,6 +59,7 @@ from . import (
     telemetry,
     tron,
     with_client,
+    zcash,
 )
 
 F = TypeVar("F", bound=Callable)
@@ -87,6 +88,7 @@ COMMAND_ALIASES = {
     "xrp": ripple.cli,
     "xlm": stellar.cli,
     "trx": tron.cli,
+    "zec": zcash.cli,
     # firmware aliases:
     "fw": firmware.cli,
     "update-firmware": firmware.update,
@@ -440,6 +442,7 @@ cli.add_command(solana.cli)
 cli.add_command(stellar.cli)
 cli.add_command(telemetry.cli)
 cli.add_command(tron.cli)
+cli.add_command(zcash.cli)
 
 cli.add_command(firmware.cli)
 cli.add_command(debug.cli)

@@ -408,6 +408,18 @@ enum MessageType {
     MessageType_TronUnDelegateResourceContract = 2212 [(wire_in) = true];
     MessageType_TronWithdrawBalance = 2213 [(wire_in) = true];
 
+    // Shielded Zcash
+    MessageType_ZcashGetAddress = 9300 [(wire_in) = true];
+    MessageType_ZcashAddress = 9301 [(wire_out) = true];
+    MessageType_ZcashGetViewingKey = 9302 [(wire_in) = true];
+    MessageType_ZcashViewingKey = 9303 [(wire_out) = true];
+    MessageType_ZcashSignShieldedTx = 9304 [(wire_in) = true];
+    MessageType_ZcashTxItemRequest = 9305 [(wire_out) = true];
+    MessageType_ZcashTransparentInput = 9306 [(wire_in) = true];
+    MessageType_ZcashTransparentOutput = 9307 [(wire_in) = true];
+    MessageType_ZcashAction = 9308 [(wire_in) = true];
+    MessageType_ZcashSignedShieldedTx = 9309 [(wire_out) = true];
+
     // Benchmark
     MessageType_BenchmarkListNames = 9100 [(bitcoin_only) = true];
     MessageType_BenchmarkNames = 9101 [(bitcoin_only) = true];

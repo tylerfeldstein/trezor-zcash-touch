@@ -287,6 +287,16 @@ if not utils.BITCOIN_ONLY:
     TronDelegateResourceContract = 2211
     TronUnDelegateResourceContract = 2212
     TronWithdrawBalance = 2213
+    ZcashGetAddress = 9300
+    ZcashAddress = 9301
+    ZcashGetViewingKey = 9302
+    ZcashViewingKey = 9303
+    ZcashSignShieldedTx = 9304
+    ZcashTxItemRequest = 9305
+    ZcashTransparentInput = 9306
+    ZcashTransparentOutput = 9307
+    ZcashAction = 9308
+    ZcashSignedShieldedTx = 9309
     ExtAppLoad = 9200
     ExtAppLoaded = 9201
     ExtAppHeaderRequest = 9202

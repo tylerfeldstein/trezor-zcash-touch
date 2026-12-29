@@ -146,6 +146,15 @@ def _find_message_handler_module(msg_type: int) -> str:
         if msg_type == MessageType.TronSignTx:
             return "apps.tron.sign_tx"
 
+        # zcash
+        if utils.USE_ZCASH_SHIELDED:
+            if msg_type == MessageType.ZcashGetAddress:
+                return "apps.zcash.get_address"
+            if msg_type == MessageType.ZcashGetViewingKey:
+                return "apps.zcash.get_viewing_key"
+            if msg_type == MessageType.ZcashSignShieldedTx:
+                return "apps.zcash.sign_shielded_tx"
+
         if msg_type == MessageType.SetU2FCounter:
             return "apps.management.set_u2f_counter"
         if msg_type == MessageType.GetNextU2FCounter:

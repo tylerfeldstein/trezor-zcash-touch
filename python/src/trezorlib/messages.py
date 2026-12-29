@@ -531,6 +531,13 @@ class TronRawContractType(IntEnum):
     UnDelegateResourceContract = 58
 
 
+class ZcashTxItemType(IntEnum):
+    INPUT = 0
+    OUTPUT = 1
+    ORCHARD = 2
+    IRONWOOD = 3
+
+
 class MessageType(IntEnum):
     Initialize = 0
     Ping = 1
@@ -806,6 +813,16 @@ class MessageType(IntEnum):
     TronDelegateResourceContract = 2211
     TronUnDelegateResourceContract = 2212
     TronWithdrawBalance = 2213
+    ZcashGetAddress = 9300
+    ZcashAddress = 9301
+    ZcashGetViewingKey = 9302
+    ZcashViewingKey = 9303
+    ZcashSignShieldedTx = 9304
+    ZcashTxItemRequest = 9305
+    ZcashTransparentInput = 9306
+    ZcashTransparentOutput = 9307
+    ZcashAction = 9308
+    ZcashSignedShieldedTx = 9309
     BenchmarkListNames = 9100
     BenchmarkNames = 9101
     BenchmarkRun = 9102
@@ -9154,3 +9171,267 @@ class WebAuthnCredential(protobuf.MessageType):
         self.use_sign_count = use_sign_count
         self.algorithm = algorithm
         self.curve = curve
+
+
+class ZcashGetAddress(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9300
+    FIELDS = {
+        1: protobuf.Field("account", "uint32", repeated=False, required=True),
+        2: protobuf.Field("address_index", "uint32", repeated=False, required=False, default=0),
+        3: protobuf.Field("coin_name", "string", repeated=False, required=False, default='Zcash'),
+        4: protobuf.Field("show_display", "bool", repeated=False, required=False, default=None),
+    }
+
+    def __init__(
+        self,
+        *,
+        account: int,
+        address_index: int | None = 0,
+        coin_name: str | None = 'Zcash',
+        show_display: bool | None = None,
+    ) -> None:
+        self.account = account
+        self.address_index = address_index
+        self.coin_name = coin_name
+        self.show_display = show_display
+
+
+class ZcashAddress(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9301
+    FIELDS = {
+        1: protobuf.Field("address", "string", repeated=False, required=True),
+    }
+
+    def __init__(
+        self,
+        *,
+        address: str,
+    ) -> None:
+        self.address = address
+
+
+class ZcashGetViewingKey(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9302
+    FIELDS = {
+        1: protobuf.Field("account", "uint32", repeated=False, required=True),
+        2: protobuf.Field("coin_name", "string", repeated=False, required=False, default='Zcash'),
+    }
+
+    def __init__(
+        self,
+        *,
+        account: int,
+        coin_name: str | None = 'Zcash',
+    ) -> None:
+        self.account = account
+        self.coin_name = coin_name
+
+
+class ZcashViewingKey(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9303
+    FIELDS = {
+        1: protobuf.Field("viewing_key", "string", repeated=False, required=True),
+    }
+
+    def __init__(
+        self,
+        *,
+        viewing_key: str,
+    ) -> None:
+        self.viewing_key = viewing_key
+
+
+class ZcashSignShieldedTx(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9304
+    FIELDS = {
+        1: protobuf.Field("account", "uint32", repeated=False, required=True),
+        2: protobuf.Field("coin_name", "string", repeated=False, required=False, default='Zcash'),
+        3: protobuf.Field("branch_id", "uint32", repeated=False, required=True),
+        4: protobuf.Field("expiry", "uint32", repeated=False, required=True),
+        5: protobuf.Field("inputs_count", "uint32", repeated=False, required=False, default=0),
+        6: protobuf.Field("outputs_count", "uint32", repeated=False, required=False, default=0),
+        7: protobuf.Field("orchard_count", "uint32", repeated=False, required=False, default=0),
+        8: protobuf.Field("orchard_flags", "uint32", repeated=False, required=False, default=0),
+        9: protobuf.Field("ironwood_count", "uint32", repeated=False, required=False, default=0),
+        10: protobuf.Field("ironwood_flags", "uint32", repeated=False, required=False, default=0),
+    }
+
+    def __init__(
+        self,
+        *,
+        account: int,
+        branch_id: int,
+        expiry: int,
+        coin_name: str | None = 'Zcash',
+        inputs_count: int | None = 0,
+        outputs_count: int | None = 0,
+        orchard_count: int | None = 0,
+        orchard_flags: int | None = 0,
+        ironwood_count: int | None = 0,
+        ironwood_flags: int | None = 0,
+    ) -> None:
+        self.account = account
+        self.branch_id = branch_id
+        self.expiry = expiry
+        self.coin_name = coin_name
+        self.inputs_count = inputs_count
+        self.outputs_count = outputs_count
+        self.orchard_count = orchard_count
+        self.orchard_flags = orchard_flags
+        self.ironwood_count = ironwood_count
+        self.ironwood_flags = ironwood_flags
+
+
+class ZcashTxItemRequest(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9305
+    FIELDS = {
+        1: protobuf.Field("type", "ZcashTxItemType", repeated=False, required=True),
+        2: protobuf.Field("index", "uint32", repeated=False, required=True),
+    }
+
+    def __init__(
+        self,
+        *,
+        type: ZcashTxItemType,
+        index: int,
+    ) -> None:
+        self.type = type
+        self.index = index
+
+
+class ZcashTransparentInput(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9306
+    FIELDS = {
+        1: protobuf.Field("address_n", "uint32", repeated=True, required=False, default=None),
+        2: protobuf.Field("prev_hash", "bytes", repeated=False, required=True),
+        3: protobuf.Field("prev_index", "uint32", repeated=False, required=True),
+        4: protobuf.Field("amount", "uint64", repeated=False, required=True),
+        5: protobuf.Field("sequence", "uint32", repeated=False, required=False, default=4294967295),
+    }
+
+    def __init__(
+        self,
+        *,
+        prev_hash: bytes,
+        prev_index: int,
+        amount: int,
+        address_n: Sequence[int] | None = None,
+        sequence: int | None = 4294967295,
+    ) -> None:
+        self.address_n: Sequence[int] = address_n if address_n is not None else []
+        self.prev_hash = prev_hash
+        self.prev_index = prev_index
+        self.amount = amount
+        self.sequence = sequence
+
+
+class ZcashTransparentOutput(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9307
+    FIELDS = {
+        1: protobuf.Field("amount", "uint64", repeated=False, required=True),
+        2: protobuf.Field("script_pubkey", "bytes", repeated=False, required=True),
+    }
+
+    def __init__(
+        self,
+        *,
+        amount: int,
+        script_pubkey: bytes,
+    ) -> None:
+        self.amount = amount
+        self.script_pubkey = script_pubkey
+
+
+class ZcashAction(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9308
+    FIELDS = {
+        1: protobuf.Field("encoded", "bytes", repeated=False, required=True),
+        2: protobuf.Field("rcv", "bytes", repeated=False, required=True),
+        3: protobuf.Field("spend", "ZcashSpentNote", repeated=False, required=False, default=None),
+        4: protobuf.Field("recipient", "bytes", repeated=False, required=True),
+        5: protobuf.Field("amount", "uint64", repeated=False, required=True),
+        6: protobuf.Field("rseed", "bytes", repeated=False, required=True),
+        7: protobuf.Field("memo", "bytes", repeated=False, required=False, default=None),
+        8: protobuf.Field("address", "string", repeated=False, required=False, default=None),
+    }
+
+    def __init__(
+        self,
+        *,
+        encoded: bytes,
+        rcv: bytes,
+        recipient: bytes,
+        amount: int,
+        rseed: bytes,
+        spend: ZcashSpentNote | None = None,
+        memo: bytes | None = None,
+        address: str | None = None,
+    ) -> None:
+        self.encoded = encoded
+        self.rcv = rcv
+        self.recipient = recipient
+        self.amount = amount
+        self.rseed = rseed
+        self.spend = spend
+        self.memo = memo
+        self.address = address
+
+
+class ZcashSignedShieldedTx(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9309
+    FIELDS = {
+        1: protobuf.Field("signatures", "ZcashSignature", repeated=True, required=False, default=None),
+    }
+
+    def __init__(
+        self,
+        *,
+        signatures: Sequence[ZcashSignature] | None = None,
+    ) -> None:
+        self.signatures: Sequence[ZcashSignature] = signatures if signatures is not None else []
+
+
+class ZcashSpentNote(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = None
+    FIELDS = {
+        1: protobuf.Field("recipient", "bytes", repeated=False, required=True),
+        2: protobuf.Field("amount", "uint64", repeated=False, required=True),
+        3: protobuf.Field("rho", "bytes", repeated=False, required=True),
+        4: protobuf.Field("rseed", "bytes", repeated=False, required=True),
+        5: protobuf.Field("alpha", "bytes", repeated=False, required=True),
+    }
+
+    def __init__(
+        self,
+        *,
+        recipient: bytes,
+        amount: int,
+        rho: bytes,
+        rseed: bytes,
+        alpha: bytes,
+    ) -> None:
+        self.recipient = recipient
+        self.amount = amount
+        self.rho = rho
+        self.rseed = rseed
+        self.alpha = alpha
+
+
+class ZcashSignature(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = None
+    FIELDS = {
+        1: protobuf.Field("type", "ZcashTxItemType", repeated=False, required=True),
+        2: protobuf.Field("index", "uint32", repeated=False, required=True),
+        3: protobuf.Field("signature", "bytes", repeated=False, required=True),
+    }
+
+    def __init__(
+        self,
+        *,
+        type: ZcashTxItemType,
+        index: int,
+        signature: bytes,
+    ) -> None:
+        self.type = type
+        self.index = index
+        self.signature = signature

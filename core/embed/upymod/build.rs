@@ -1271,6 +1271,7 @@ impl<'a> MpyBuilder<'a> {
             files.add(src, "trezor/enums/Stellar*.py")?;
 
             files.add(src, "apps/zcash/*.py")?;
+            files.add(src, "trezor/enums/Zcash*.py")?;
 
             files.add(src, "apps/webauthn/*.py")?;
 

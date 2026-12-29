@@ -1,0 +1,417 @@
+"""
+Signing of v6 transactions with shielded inputs or outputs.
+
+The host is not trusted. It sends every part of the transaction once, along with the
+secrets that open the commitments inside. The device checks that the actions do what the
+host claims, computes the digest and the fee itself, and signs only after the user has
+confirmed all payments. Nothing is signed blindly.
+"""
+
+from micropython import const
+from typing import TYPE_CHECKING
+
+import trezorzcash
+from trezor.enums import ZcashTxItemType
+from trezor.wire import DataError
+
+if TYPE_CHECKING:
+    from buffer_types import AnyBytes
+
+    from trezor.messages import (
+        ZcashAction,
+        ZcashSignedShieldedTx,
+        ZcashSignShieldedTx,
+        ZcashTransparentInput,
+        ZcashTransparentOutput,
+    )
+
+    from apps.common.coininfo import CoinInfo
+    from apps.common.keychain import Keychain
+
+    from .shielded import ShieldedKeychain
+
+# Shielded v6 transactions exist in NU6.3 and NU7. A later upgrade may change the format,
+# so it has to be added here explicitly.
+_BRANCH_IDS = (0x37A5_165B, 0x7719_0AD9)
+_MAX_MONEY = const(21_000_000 * 100_000_000)
+_MAX_ITEMS = const(50)  # all kinds together
+_MAX_ADDRESS_INDEX = const(1_000_000)
+
+# ZIP 317
+_MARGINAL_FEE = const(5_000)
+_GRACE_ACTIONS = const(2)
+_HIGH_FEE_FACTOR = const(5)
+
+
+class Payment:
+    """Output which the user has to confirm."""
+
+    def __init__(
+        self,
+        address: str,
+        amount: int,
+        description: str,
+        memo: AnyBytes | None = None,
+        recoverable: bool = True,
+    ) -> None:
+        self.address = address
+        self.amount = amount
+        self.description = description
+        self.memo = memo
+        self.recoverable = recoverable
+
+
+async def sign_shielded_tx(msg: ZcashSignShieldedTx) -> ZcashSignedShieldedTx:
+    from .shielded import get_keychain
+
+    _check_header(msg)
+    with await get_keychain(msg.coin_name, msg.account) as keychain:
+        with _transparent_keychain(keychain) as transparent_keychain:
+            signer = Signer(msg, keychain, transparent_keychain)
+            await signer.load()
+            await signer.confirm()
+            return signer.sign()
+
+
+def _check_header(msg: ZcashSignShieldedTx) -> None:
+    if msg.branch_id not in _BRANCH_IDS:
+        raise DataError("Unsupported consensus branch")
+    if msg.orchard_count + msg.ironwood_count == 0:
+        raise DataError("No shielded actions")
+    if (
+        msg.inputs_count + msg.outputs_count + msg.orchard_count + msg.ironwood_count
+        > _MAX_ITEMS
+    ):
+        raise DataError("Transaction is too large")
+    # The higher bits are reserved and have to be zero.
+    if msg.orchard_flags > 0b011 or msg.ironwood_flags > 0b111:
+        raise DataError("Invalid flags")
+
+
+def _transparent_keychain(keychain: ShieldedKeychain) -> Keychain:
+    from apps.common.keychain import Keychain
+    from apps.common.paths import PATTERN_BIP44, PathSchema
+
+    schema = PathSchema.parse(PATTERN_BIP44, keychain.coin.slip44)
+    return Keychain(keychain.seed, "secp256k1", [schema])
+
+
+def _check_amount(amount: int) -> int:
+    if amount > _MAX_MONEY:
+        raise DataError("Invalid amount")
+    return amount
+
+
+class Signer:
+    def __init__(
+        self,
+        tx: ZcashSignShieldedTx,
+        keychain: ShieldedKeychain,
+        transparent_keychain: Keychain,
+    ) -> None:
+        from trezor.ui.layouts.progress import progress
+
+        from .shielded_hasher import ShieldedTxHasher
+
+        self.tx = tx
+        self.keychain = keychain
+        self.transparent_keychain = transparent_keychain
+        self.coin: CoinInfo = keychain.coin
+        self.fvk = keychain.full_viewing_key(tx.account)
+        self.hasher = ShieldedTxHasher(
+            tx.branch_id, tx.expiry, tx.orchard_flags, tx.ironwood_flags
+        )
+
+        self.payments: list[Payment] = []
+        self.inputs: list[ZcashTransparentInput] = []
+        # (type, index, alpha, rk) of the notes to be spent
+        self.spends: list[tuple[ZcashTxItemType, int, AnyBytes, bytes]] = []
+        self.total_in = 0
+        self.total_out = 0
+        self.total_change = 0
+
+        self.progress = progress("Checking transaction...")
+        self.steps = (
+            tx.inputs_count + tx.outputs_count + tx.orchard_count + tx.ironwood_count
+        )
+        self.step = 0
+
+    def _advance(self) -> None:
+        self.step += 1
+        self.progress.report(1000 * self.step // self.steps)
+
+    async def load(self) -> None:
+        """Verify all parts of the transaction, and collect what is to be confirmed."""
+        from trezor.messages import (
+            ZcashAction,
+            ZcashTransparentInput,
+            ZcashTransparentOutput,
+            ZcashTxItemRequest,
+        )
+        from trezor.wire.context import call
+
+        tx = self.tx
+        self.progress.report(0)
+        for index in range(tx.inputs_count):
+            request = ZcashTxItemRequest(type=ZcashTxItemType.INPUT, index=index)
+            self._add_input(await call(request, ZcashTransparentInput))
+            self._advance()
+        for index in range(tx.outputs_count):
+            request = ZcashTxItemRequest(type=ZcashTxItemType.OUTPUT, index=index)
+            self._add_output(await call(request, ZcashTransparentOutput))
+            self._advance()
+        for item_type, count in (
+            (ZcashTxItemType.ORCHARD, tx.orchard_count),
+            (ZcashTxItemType.IRONWOOD, tx.ironwood_count),
+        ):
+            for index in range(count):
+                request = ZcashTxItemRequest(type=item_type, index=index)
+                action = await call(request, ZcashAction)
+                self._add_action(item_type, index, action)
+                self._advance()
+
+        if not self.inputs and not self.spends:
+            raise DataError("No input belongs to this account")
+        if self.total_in > _MAX_MONEY or self.total_out > self.total_in:
+            raise DataError("Outputs exceed inputs")
+
+    def _script_pubkey(self, txi: ZcashTransparentInput) -> AnyBytes:
+        from apps.bitcoin.common import ecdsa_hash_pubkey
+        from apps.bitcoin.scripts import output_script_p2pkh
+
+        node = self.transparent_keychain.derive(txi.address_n)
+        return output_script_p2pkh(ecdsa_hash_pubkey(node.public_key(), self.coin))
+
+    def _add_input(self, txi: ZcashTransparentInput) -> None:
+        from apps.common.paths import HARDENED
+
+        path = txi.address_n
+        if (
+            len(path) != 5
+            or path[0] != 44 | HARDENED
+            or path[1] != self.coin.slip44 | HARDENED
+            or path[2] != self.tx.account | HARDENED
+            or path[3] not in (0, 1)
+            or path[4] > _MAX_ADDRESS_INDEX
+        ):
+            raise DataError("Input does not belong to this account")
+        if len(txi.prev_hash) != 32:
+            raise DataError("Invalid previous transaction")
+
+        # The signature commits to the amounts, so a false one makes it invalid.
+        self.total_in += _check_amount(txi.amount)
+        self.hasher.add_input(txi, self._script_pubkey(txi))
+        self.inputs.append(txi)
+
+    def _add_output(self, txo: ZcashTransparentOutput) -> None:
+        self.total_out += _check_amount(txo.amount)
+        self.hasher.transparent.add_output(txo, txo.script_pubkey)  # type: ignore [is not assignable to parameter]
+        self.payments.append(
+            Payment(
+                _transparent_address(txo.script_pubkey, self.coin),
+                txo.amount,
+                "Public address",
+            )
+        )
+
+    def _add_action(
+        self, item_type: ZcashTxItemType, index: int, action: ZcashAction
+    ) -> None:
+        from .shielded import encode_receiver
+
+        ironwood = item_type == ZcashTxItemType.IRONWOOD
+        memo = action.memo
+        spend = action.spend
+        spent = 0
+        spend_args = None
+        if spend is not None:
+            spent = _check_amount(spend.amount)
+            spend_args = (
+                spend.recipient,
+                spent,
+                spend.rho,
+                spend.rseed,
+                spend.alpha,
+            )
+        amount = _check_amount(action.amount)
+
+        # Everything used below was sent by the host, and is proved here to match the
+        # encoded action, which is what gets signed.
+        try:
+            owner, recoverable = trezorzcash.verify_action(
+                ironwood,
+                self.fvk,
+                action.encoded,
+                action.rcv,
+                spend_args,
+                (action.recipient, amount, action.rseed, memo),
+            )
+        except ValueError as e:
+            raise DataError(str(e))
+
+        pool = self.hasher.ironwood if ironwood else self.hasher.orchard
+        pool.add_action(action.encoded, spent, amount)
+        self.total_in += spent
+        self.total_out += amount
+
+        if spend is not None:
+            rk = bytes(memoryview(action.encoded)[64:96])
+            self.spends.append((item_type, index, spend.alpha, rk))
+
+        if owner == trezorzcash.INTERNAL:
+            # Change addresses are never shown to anyone, so it has to be our change.
+            self.total_change += amount
+            return
+        if memo is not None and _is_memo_empty(memo):
+            memo = None
+        if amount == 0 and memo is None:
+            # Padding, which hides the number of real outputs.
+            return
+
+        if action.address is not None:
+            address = action.address
+            _check_unified_address(address, action.recipient, self.coin)
+        else:
+            address = encode_receiver(action.recipient, self.coin)
+        is_own = owner == trezorzcash.EXTERNAL
+        self.payments.append(
+            Payment(
+                address,
+                amount,
+                "Shielded address of this wallet" if is_own else "Shielded address",
+                memo,
+                recoverable or is_own,
+            )
+        )
+
+    async def confirm(self) -> None:
+        from trezor import TR
+        from trezor.ui.layouts import confirm_output, confirm_total, show_warning
+
+        for index, payment in enumerate(self.payments):
+            await confirm_output(
+                payment.address,
+                self._format(payment.amount),
+                output_index=index if len(self.payments) > 1 else None,
+                description=payment.description,
+            )
+            if payment.memo is not None:
+                await _confirm_memo(payment.memo)
+            if not payment.recoverable:
+                await show_warning(
+                    "zcash_unrecoverable",
+                    "The app hid this payment from your history. You will not see it "
+                    "after restoring the wallet.",
+                )
+
+        fee = self.total_in - self.total_out
+        tx = self.tx
+        actions = (
+            max(tx.inputs_count, tx.outputs_count)
+            + tx.orchard_count
+            + tx.ironwood_count
+        )
+        if fee > _HIGH_FEE_FACTOR * _MARGINAL_FEE * max(actions, _GRACE_ACTIONS):
+            await show_warning(
+                "fee_over_threshold", TR.bitcoin__unusually_high_fee, self._format(fee)
+            )
+
+        await confirm_total(
+            self._format(self.total_in - self.total_change),
+            self._format(fee),
+            title=None if self.payments else "Move own coins",
+            account_title=TR.address_details__account_info,
+            account_items=[
+                (
+                    TR.words__account,
+                    f"{self.coin.coin_shortcut} Shielded #{tx.account + 1}",
+                    False,
+                )
+            ],
+        )
+
+    def _format(self, amount: int) -> str:
+        from trezor.strings import format_amount
+
+        return f"{format_amount(amount, self.coin.decimals)} {self.coin.coin_shortcut}"
+
+    def sign(self) -> ZcashSignedShieldedTx:
+        from trezor import TR
+        from trezor.messages import ZcashSignature, ZcashSignedShieldedTx
+        from trezor.ui.layouts.progress import progress
+
+        from apps.bitcoin.common import ecdsa_sign
+
+        self.progress = progress(TR.progress__signing_transaction)
+        self.progress.report(0)
+        self.step = 0
+        self.steps = len(self.inputs) + len(self.spends)
+
+        signatures: list[ZcashSignature] = []
+        for index, txi in enumerate(self.inputs):
+            digest = self.hasher.input_digest(txi, self._script_pubkey(txi))
+            node = self.transparent_keychain.derive(txi.address_n)
+            signatures.append(
+                ZcashSignature(
+                    type=ZcashTxItemType.INPUT,
+                    index=index,
+                    signature=ecdsa_sign(node, digest),
+                )
+            )
+            self._advance()
+
+        digest = self.hasher.shielded_digest()
+        for item_type, index, alpha, rk in self.spends:
+            signature = self.keychain.sign(self.tx.account, alpha, rk, digest)
+            signatures.append(
+                ZcashSignature(type=item_type, index=index, signature=signature)
+            )
+            self._advance()
+
+        return ZcashSignedShieldedTx(signatures=signatures)
+
+
+def _transparent_address(script_pubkey: AnyBytes, coin: CoinInfo) -> str:
+    from trezor.crypto import base58
+
+    from apps.bitcoin.scripts import output_script_p2pkh, output_script_p2sh
+    from apps.common import address_type
+
+    for version, start, build in (
+        (coin.address_type, 3, output_script_p2pkh),
+        (coin.address_type_p2sh, 2, output_script_p2sh),
+    ):
+        pubkey_hash = bytes(script_pubkey[start : start + 20])
+        if len(pubkey_hash) == 20 and build(pubkey_hash) == script_pubkey:
+            return base58.encode_check(
+                address_type.tobytes(version) + pubkey_hash, coin.b58_hash
+            )
+    raise DataError("Unsupported output script")
+
+
+def _check_unified_address(address: str, recipient: AnyBytes, coin: CoinInfo) -> None:
+    """Check that the address entered by the user is the one that gets paid."""
+    from .unified_addresses import Typecode, decode
+
+    if decode(address, coin).get(Typecode.ORCHARD) != recipient:
+        raise DataError("Address does not match the output")
+
+
+def _is_memo_empty(memo: AnyBytes) -> bool:
+    """No memo (ZIP 302), or an empty text."""
+    return memo[0] in (0x00, 0xF6) and not any(memo[1:])
+
+
+async def _confirm_memo(memo: AnyBytes) -> None:
+    from trezor.ui.layouts import confirm_blob
+
+    length = len(memo)
+    while length and memo[length - 1] == 0:
+        length -= 1
+    content = bytes(memo[:length])
+
+    # The font does not have all characters. Show the bytes rather than hide something.
+    if all(byte == 0x0A or 0x20 <= byte < 0x7F for byte in content):
+        await confirm_blob("zcash_memo", "Memo", content.decode())
+    else:
+        await confirm_blob("zcash_memo", "Memo", content, "Not plain text")

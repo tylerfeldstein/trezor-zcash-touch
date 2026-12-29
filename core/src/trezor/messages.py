@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from trezor.enums import TronRawContractType  # noqa: F401
     from trezor.enums import TronResourceCode  # noqa: F401
     from trezor.enums import WordRequestType  # noqa: F401
+    from trezor.enums import ZcashTxItemType  # noqa: F401
 
     class BenchmarkListNames(protobuf.MessageType):
 
@@ -7245,4 +7246,236 @@ if TYPE_CHECKING:
 
         @classmethod
         def is_type_of(cls, msg: Any) -> TypeGuard["WebAuthnCredential"]:
+            return isinstance(msg, cls)
+
+    class ZcashGetAddress(protobuf.MessageType):
+        account: "int"
+        address_index: "int"
+        coin_name: "str"
+        show_display: "bool | None"
+
+        def __init__(
+            self,
+            *,
+            account: "int",
+            address_index: "int | None" = None,
+            coin_name: "str | None" = None,
+            show_display: "bool | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashGetAddress"]:
+            return isinstance(msg, cls)
+
+    class ZcashAddress(protobuf.MessageType):
+        address: "str"
+
+        def __init__(
+            self,
+            *,
+            address: "str",
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashAddress"]:
+            return isinstance(msg, cls)
+
+    class ZcashGetViewingKey(protobuf.MessageType):
+        account: "int"
+        coin_name: "str"
+
+        def __init__(
+            self,
+            *,
+            account: "int",
+            coin_name: "str | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashGetViewingKey"]:
+            return isinstance(msg, cls)
+
+    class ZcashViewingKey(protobuf.MessageType):
+        viewing_key: "str"
+
+        def __init__(
+            self,
+            *,
+            viewing_key: "str",
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashViewingKey"]:
+            return isinstance(msg, cls)
+
+    class ZcashSignShieldedTx(protobuf.MessageType):
+        account: "int"
+        coin_name: "str"
+        branch_id: "int"
+        expiry: "int"
+        inputs_count: "int"
+        outputs_count: "int"
+        orchard_count: "int"
+        orchard_flags: "int"
+        ironwood_count: "int"
+        ironwood_flags: "int"
+
+        def __init__(
+            self,
+            *,
+            account: "int",
+            branch_id: "int",
+            expiry: "int",
+            coin_name: "str | None" = None,
+            inputs_count: "int | None" = None,
+            outputs_count: "int | None" = None,
+            orchard_count: "int | None" = None,
+            orchard_flags: "int | None" = None,
+            ironwood_count: "int | None" = None,
+            ironwood_flags: "int | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashSignShieldedTx"]:
+            return isinstance(msg, cls)
+
+    class ZcashTxItemRequest(protobuf.MessageType):
+        type: "ZcashTxItemType"
+        index: "int"
+
+        def __init__(
+            self,
+            *,
+            type: "ZcashTxItemType",
+            index: "int",
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashTxItemRequest"]:
+            return isinstance(msg, cls)
+
+    class ZcashTransparentInput(protobuf.MessageType):
+        address_n: "list[int]"
+        prev_hash: "AnyBytes"
+        prev_index: "int"
+        amount: "int"
+        sequence: "int"
+
+        def __init__(
+            self,
+            *,
+            prev_hash: "AnyBytes",
+            prev_index: "int",
+            amount: "int",
+            address_n: "list[int] | None" = None,
+            sequence: "int | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashTransparentInput"]:
+            return isinstance(msg, cls)
+
+    class ZcashTransparentOutput(protobuf.MessageType):
+        amount: "int"
+        script_pubkey: "AnyBytes"
+
+        def __init__(
+            self,
+            *,
+            amount: "int",
+            script_pubkey: "AnyBytes",
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashTransparentOutput"]:
+            return isinstance(msg, cls)
+
+    class ZcashAction(protobuf.MessageType):
+        encoded: "AnyBytes"
+        rcv: "AnyBytes"
+        spend: "ZcashSpentNote | None"
+        recipient: "AnyBytes"
+        amount: "int"
+        rseed: "AnyBytes"
+        memo: "AnyBytes | None"
+        address: "str | None"
+
+        def __init__(
+            self,
+            *,
+            encoded: "AnyBytes",
+            rcv: "AnyBytes",
+            recipient: "AnyBytes",
+            amount: "int",
+            rseed: "AnyBytes",
+            spend: "ZcashSpentNote | None" = None,
+            memo: "AnyBytes | None" = None,
+            address: "str | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashAction"]:
+            return isinstance(msg, cls)
+
+    class ZcashSignedShieldedTx(protobuf.MessageType):
+        signatures: "list[ZcashSignature]"
+
+        def __init__(
+            self,
+            *,
+            signatures: "list[ZcashSignature] | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashSignedShieldedTx"]:
+            return isinstance(msg, cls)
+
+    class ZcashSpentNote(protobuf.MessageType):
+        recipient: "AnyBytes"
+        amount: "int"
+        rho: "AnyBytes"
+        rseed: "AnyBytes"
+        alpha: "AnyBytes"
+
+        def __init__(
+            self,
+            *,
+            recipient: "AnyBytes",
+            amount: "int",
+            rho: "AnyBytes",
+            rseed: "AnyBytes",
+            alpha: "AnyBytes",
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashSpentNote"]:
+            return isinstance(msg, cls)
+
+    class ZcashSignature(protobuf.MessageType):
+        type: "ZcashTxItemType"
+        index: "int"
+        signature: "AnyBytes"
+
+        def __init__(
+            self,
+            *,
+            type: "ZcashTxItemType",
+            index: "int",
+            signature: "AnyBytes",
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashSignature"]:
             return isinstance(msg, cls)

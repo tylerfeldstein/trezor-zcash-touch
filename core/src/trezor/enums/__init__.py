@@ -468,6 +468,12 @@ if TYPE_CHECKING:
         DelegateResourceContract = 57
         UnDelegateResourceContract = 58
 
+    class ZcashTxItemType(IntEnum):
+        INPUT = 0
+        OUTPUT = 1
+        ORCHARD = 2
+        IRONWOOD = 3
+
     class MessageType(IntEnum):
         Initialize = 0
         Ping = 1
@@ -743,6 +749,16 @@ if TYPE_CHECKING:
         TronDelegateResourceContract = 2211
         TronUnDelegateResourceContract = 2212
         TronWithdrawBalance = 2213
+        ZcashGetAddress = 9300
+        ZcashAddress = 9301
+        ZcashGetViewingKey = 9302
+        ZcashViewingKey = 9303
+        ZcashSignShieldedTx = 9304
+        ZcashTxItemRequest = 9305
+        ZcashTransparentInput = 9306
+        ZcashTransparentOutput = 9307
+        ZcashAction = 9308
+        ZcashSignedShieldedTx = 9309
         BenchmarkListNames = 9100
         BenchmarkNames = 9101
         BenchmarkRun = 9102

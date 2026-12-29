@@ -20,6 +20,10 @@ if TYPE_CHECKING:
 
 _PURPOSE = const(32)
 _MAX_ACCOUNT = const(100)
+_VIEWING_KEY_PREFIXES = {
+    "Zcash": "uview",
+    "Zcash Testnet": "uviewtest",
+}
 
 
 def by_name(coin_name: str) -> CoinInfo:
@@ -97,6 +101,15 @@ class ShieldedKeychain:
         fvk = self.full_viewing_key(account)
         return encode_receiver(trezorzcash.address(fvk, index, False), self.coin)
 
+    def unified_viewing_key(self, account: int) -> str:
+        """Unified full viewing key (ZIP 316) of a shielded account."""
+        from .unified_addresses import Typecode, encode_items
+
+        fvk = self.full_viewing_key(account)
+        return encode_items(
+            {Typecode.ORCHARD: fvk}, _VIEWING_KEY_PREFIXES[self.coin.coin_name]
+        )
+
     def sign(
         self, account: int, alpha: AnyBytes, rk: AnyBytes, sighash: AnyBytes
     ) -> bytes:
@@ -109,3 +122,16 @@ def encode_receiver(receiver: AnyBytes, coin: CoinInfo) -> str:
     from .unified_addresses import Typecode, encode
 
     return encode({Typecode.ORCHARD: bytes(receiver)}, coin)
+
+
+async def get_keychain(coin_name: str, account: int) -> ShieldedKeychain:
+    from trezor.wire import ProcessError
+
+    from apps.common.seed import get_seed
+
+    coin = by_name(coin_name)
+    check_account(account)
+    seed = await get_seed()
+    if not is_seed_supported(seed):
+        raise ProcessError("Wallet backup is too short for shielded Zcash")
+    return ShieldedKeychain(seed, coin)

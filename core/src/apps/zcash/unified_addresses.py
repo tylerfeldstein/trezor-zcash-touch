@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from trezor.crypto.bech32 import Encoding, convertbits
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from enum import IntEnum
 
     from apps.common.coininfo import CoinInfo
@@ -47,6 +48,18 @@ def padding(hrp: str) -> bytes:
 
 
 def encode(receivers: dict[Typecode, bytes], coin: CoinInfo) -> str:
+    # multiple transparent receivers forbidden
+    assert not (Typecode.P2PKH in receivers and Typecode.P2SH in receivers)
+    # at least one shielded address must be present
+    assert Typecode.SAPLING in receivers or Typecode.ORCHARD in receivers
+    for typecode, raw_bytes in receivers.items():
+        assert RECEIVER_LENGTHS.get(typecode) in (None, len(raw_bytes))
+
+    return encode_items(receivers, PREFIXES[coin.coin_name])
+
+
+def encode_items(items: Mapping[int, bytes], hrp: str) -> str:
+    """Encode the container shared by unified addresses and viewing keys."""
     from trezor.crypto.bech32 import bech32_encode
     from trezor.utils import empty_bytearray
 
@@ -54,29 +67,22 @@ def encode(receivers: dict[Typecode, bytes], coin: CoinInfo) -> str:
 
     from .f4jumble import f4jumble
 
-    # multiple transparent receivers forbidden
-    assert not (Typecode.P2PKH in receivers and Typecode.P2SH in receivers)
-    # at least one shielded address must be present
-    assert Typecode.SAPLING in receivers or Typecode.ORCHARD in receivers
-
     length = 16  # 16 bytes for padding
-    for receiver_bytes in receivers.values():
+    for receiver_bytes in items.values():
         length += 2  # typecode (1 byte) + length (1 byte)
         length += len(receiver_bytes)
 
     w = empty_bytearray(length)
 
     # receivers in ascending order
-    receivers_list = list(receivers.items())
+    receivers_list = list(items.items())
     receivers_list.sort()
 
     for typecode, raw_bytes in receivers_list:
-        length = RECEIVER_LENGTHS.get(typecode) or len(raw_bytes)
         write_compact_size(w, typecode)
-        write_compact_size(w, length)
-        write_bytes_fixed(w, raw_bytes, length)
+        write_compact_size(w, len(raw_bytes))
+        write_bytes_fixed(w, raw_bytes, len(raw_bytes))
 
-    hrp = PREFIXES[coin.coin_name]
     write_bytes_fixed(w, padding(hrp), 16)
     f4jumble(memoryview(w))
     converted = convertbits(w, 8, 5)
