@@ -52,9 +52,22 @@ trezorctl ping hello
 
 The first command from a new computer starts the pairing. The device asks whether to allow it, then shows a code.
 
-| Tap Confirm | Read the code |
-| :---: | :---: |
-| <img src="images/pair-usb-allow.png" width="220" alt="Tap Confirm"> | <img src="images/pair-usb-code.png" width="220" alt="Read the code"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Tap Confirm</b><br><br>
+      <img src="images/pair-usb-allow.png" width="220" alt="Tap Confirm">
+    </td>
+    <td align="center">
+      <b>Read the code</b><br><br>
+      <img src="images/pair-usb-code.png" width="220" alt="Read the code">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 Type the six digits into the terminal:
 
@@ -82,9 +95,34 @@ trezorctl device setup -t 256 -b bip39 -p -l "My Safe 7"
 
 Get a pen and paper before you start.
 
-| Hold to agree | Paper only | Write down 24 words | Prove that you did |
-| :---: | :---: | :---: | :---: |
-| <img src="images/create-wallet.png" width="170" alt="Hold to agree"> | <img src="images/create-no-photo.png" width="170" alt="Paper only"> | <img src="images/create-words.png" width="170" alt="Write down 24 words"> | <img src="images/create-check-word.png" width="170" alt="Prove that you did"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Hold to agree</b><br><br>
+      <img src="images/create-wallet.png" width="220" alt="Hold to agree">
+    </td>
+    <td align="center">
+      <b>Paper only</b><br><br>
+      <img src="images/create-no-photo.png" width="220" alt="Paper only">
+    </td>
+  </tr>
+  </tbody>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Write down 24 words</b><br><br>
+      <img src="images/create-words.png" width="220" alt="Write down 24 words">
+    </td>
+    <td align="center">
+      <b>Prove that you did</b><br><br>
+      <img src="images/create-check-word.png" width="220" alt="Prove that you did">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 Anyone who has these words has your coins. Don't photograph them, and don't type them into a computer or a phone. If you lose both the words and the device, nobody can help you.
 
@@ -98,9 +136,34 @@ trezorctl device recover -p -l "My Safe 7"
 
 Choose how many words you have, then type each one on the device. A few letters are enough, and it suggests the rest.
 
-| Hold to agree | Pick the word count | Type the words | Done |
-| :---: | :---: | :---: | :---: |
-| <img src="images/restore-wallet.png" width="170" alt="Hold to agree"> | <img src="images/restore-word-count.png" width="170" alt="Pick the word count"> | <img src="images/restore-keyboard.png" width="170" alt="Type the words"> | <img src="images/restore-done.png" width="170" alt="Done"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Hold to agree</b><br><br>
+      <img src="images/restore-wallet.png" width="220" alt="Hold to agree">
+    </td>
+    <td align="center">
+      <b>Pick the word count</b><br><br>
+      <img src="images/restore-word-count.png" width="220" alt="Pick the word count">
+    </td>
+  </tr>
+  </tbody>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Type the words</b><br><br>
+      <img src="images/restore-keyboard.png" width="220" alt="Type the words">
+    </td>
+    <td align="center">
+      <b>Done</b><br><br>
+      <img src="images/restore-done.png" width="220" alt="Done">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 Words are only ever typed on the device. If an app or a website asks for them, it's trying to rob you.
 
@@ -112,9 +175,26 @@ Skip this if you used `-p`. Without a PIN the homescreen glows yellow and says *
 trezorctl set pin
 ```
 
-| Tap Continue | Type a new PIN | Finished |
-| :---: | :---: | :---: |
-| <img src="images/pin-start.png" width="200" alt="Tap Continue"> | <img src="images/pin-keypad.png" width="200" alt="Type a new PIN"> | <img src="images/home.png" width="200" alt="Finished"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Tap Continue</b><br><br>
+      <img src="images/pin-start.png" width="190" alt="Tap Continue">
+    </td>
+    <td align="center">
+      <b>Type a new PIN</b><br><br>
+      <img src="images/pin-keypad.png" width="190" alt="Type a new PIN">
+    </td>
+    <td align="center">
+      <b>Finished</b><br><br>
+      <img src="images/home.png" width="190" alt="Finished">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 The digits move around every time, so fingerprints on the glass don't give your PIN away.
 

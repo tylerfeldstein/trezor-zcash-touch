@@ -10,15 +10,57 @@ You can look up your receive addresses on the device itself, without a computer.
 2. Pick **Bitcoin**, then the type of address. **SegWit** is right for almost everyone.
 3. Let the sender scan the code.
 
-| Open Wallets | Pick a coin | Pick an account | Show the code |
-| :---: | :---: | :---: | :---: |
-| <img src="images/menu.png" width="170" alt="Open Wallets"> | <img src="images/coins.png" width="170" alt="Pick a coin"> | <img src="images/bitcoin.png" width="170" alt="Pick an account"> | <img src="images/bitcoin-qr.png" width="170" alt="Show the code"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Open Wallets</b><br><br>
+      <img src="images/menu.png" width="220" alt="Open Wallets">
+    </td>
+    <td align="center">
+      <b>Pick a coin</b><br><br>
+      <img src="images/coins.png" width="220" alt="Pick a coin">
+    </td>
+  </tr>
+  </tbody>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Pick an account</b><br><br>
+      <img src="images/bitcoin.png" width="220" alt="Pick an account">
+    </td>
+    <td align="center">
+      <b>Show the code</b><br><br>
+      <img src="images/bitcoin-qr.png" width="220" alt="Show the code">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 If you send the address by chat or email instead, tap **i** to see it as text and compare it with what you sent. The menu in the corner has the derivation path.
 
-| Address as text | Its menu | Account info |
-| :---: | :---: | :---: |
-| <img src="images/bitcoin-address.png" width="170" alt="Address as text"> | <img src="images/bitcoin-address-menu.png" width="170" alt="Its menu"> | <img src="images/bitcoin-account-info.png" width="170" alt="Account info"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Address as text</b><br><br>
+      <img src="images/bitcoin-address.png" width="190" alt="Address as text">
+    </td>
+    <td align="center">
+      <b>Its menu</b><br><br>
+      <img src="images/bitcoin-address-menu.png" width="190" alt="Its menu">
+    </td>
+    <td align="center">
+      <b>Account info</b><br><br>
+      <img src="images/bitcoin-account-info.png" width="190" alt="Account info">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 The title `BTC #1 / 1` means account 1, address 1.
 
@@ -32,9 +74,26 @@ The device is offline, so it can't show a balance. Use [Trezor Suite](pairing.md
 
 Tap **Other account** at the end of a coin's list to open accounts 2 to 10.
 
-| Other account | Pick a number | Second account |
-| :---: | :---: | :---: |
-| <img src="images/ethereum.png" width="170" alt="Other account"> | <img src="images/account-list.png" width="170" alt="Pick a number"> | <img src="images/ethereum-second.png" width="170" alt="Second account"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Other account</b><br><br>
+      <img src="images/ethereum.png" width="190" alt="Other account">
+    </td>
+    <td align="center">
+      <b>Pick a number</b><br><br>
+      <img src="images/account-list.png" width="190" alt="Pick a number">
+    </td>
+    <td align="center">
+      <b>Second account</b><br><br>
+      <img src="images/ethereum-second.png" width="190" alt="Second account">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 ## Passphrase wallets
 
@@ -56,6 +115,19 @@ The computer never sees a passphrase typed here. The device forgets it when you 
 
 Touching the screen of a sleeping device does nothing, so it won't turn on in your pocket. Press the button instead. The stock firmware has this set the other way round. To change it, go to **Settings → Device → Tap to wake**.
 
-| Settings, then Device | Tap to wake |
-| :---: | :---: |
-| <img src="images/settings.png" width="170" alt="Settings, then Device"> | <img src="images/settings-device.png" width="170" alt="Tap to wake"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Settings, then Device</b><br><br>
+      <img src="images/settings.png" width="220" alt="Settings, then Device">
+    </td>
+    <td align="center">
+      <b>Tap to wake</b><br><br>
+      <img src="images/settings-device.png" width="220" alt="Tap to wake">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>

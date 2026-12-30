@@ -8,11 +8,11 @@
 <a href="https://buymeacoffee.com/tylerfeldstein" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Buy%20me%20a-coffee-ffdd00?logo=buymeacoffee&amp;logoColor=black" alt="Buy me a coffee"></a>
 [![Hire me](https://img.shields.io/badge/hire-me-0a7ea4)](https://tylerfeldstein.us)
 
-<img src="zcash-touch/docs/images/zcash.gif" width="250" alt="Opening a shielded Zcash address">
+<img src="zcash-touch/docs/images/zcash.gif" width="220" alt="Opening a shielded Zcash address">
 &nbsp;&nbsp;
-<img src="zcash-touch/docs/images/send.gif" width="250" alt="Checking a shielded payment">
+<img src="zcash-touch/docs/images/send.gif" width="220" alt="Checking a shielded payment">
 &nbsp;&nbsp;
-<img src="zcash-touch/docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
+<img src="zcash-touch/docs/images/wallets.gif" width="220" alt="Browsing coins and showing a Bitcoin address">
 
 [Setup](zcash-touch/docs/setup.md) · [Pairing](zcash-touch/docs/pairing.md) · [Wallets](zcash-touch/docs/wallets.md) · [Zcash](zcash-touch/docs/zcash.md) · [Vizor](zcash-touch/docs/vizor.md) · [Security](zcash-touch/docs/security.md) · [Development](zcash-touch/docs/development.md) · [Donate](#donate)
 
@@ -35,9 +35,34 @@ The wallet browser covers Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogec
 2. [Pair it](zcash-touch/docs/pairing.md) with your computer or phone, over USB or Bluetooth.
 3. [Connect Vizor](zcash-touch/docs/vizor.md) to see your shielded balance and send payments.
 
-| Create a wallet | Pair over USB | Pair over Bluetooth | Turn on Vizor mode |
-| :---: | :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/create-wallet.gif" width="190" alt="Create a wallet"> | <img src="zcash-touch/docs/images/pair-usb.gif" width="190" alt="Pair over USB"> | <img src="zcash-touch/docs/images/pair-bluetooth.gif" width="190" alt="Pair over Bluetooth"> | <img src="zcash-touch/docs/images/vizor.gif" width="190" alt="Turn on Vizor mode"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Create a wallet</b><br><br>
+      <img src="zcash-touch/docs/images/create-wallet.gif" width="220" alt="Create a wallet">
+    </td>
+    <td align="center">
+      <b>Pair over USB</b><br><br>
+      <img src="zcash-touch/docs/images/pair-usb.gif" width="220" alt="Pair over USB">
+    </td>
+  </tr>
+  </tbody>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Pair over Bluetooth</b><br><br>
+      <img src="zcash-touch/docs/images/pair-bluetooth.gif" width="220" alt="Pair over Bluetooth">
+    </td>
+    <td align="center">
+      <b>Turn on Vizor mode</b><br><br>
+      <img src="zcash-touch/docs/images/vizor.gif" width="220" alt="Turn on Vizor mode">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 After that, these are the things you do every day:
 

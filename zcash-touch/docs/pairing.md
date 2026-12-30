@@ -31,9 +31,34 @@ The computer keeps the pairing in its password store (Keychain on a Mac), which 
 2. Open the Bluetooth settings on your phone or computer and pick the name shown on the device.
 3. Both show a number. Tap **Confirm** only if it's the same one.
 
-| Open the menu | Pair new device | Look for this name | Compare the numbers |
-| :---: | :---: | :---: | :---: |
-| <img src="images/menu.png" width="170" alt="Open the menu"> | <img src="images/pair-connect.png" width="170" alt="Pair new device"> | <img src="images/pair-bluetooth-name.png" width="170" alt="Look for this name"> | <img src="images/pair-bluetooth-code.png" width="170" alt="Compare the numbers"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Open the menu</b><br><br>
+      <img src="images/menu.png" width="220" alt="Open the menu">
+    </td>
+    <td align="center">
+      <b>Pair new device</b><br><br>
+      <img src="images/pair-connect.png" width="220" alt="Pair new device">
+    </td>
+  </tr>
+  </tbody>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Look for this name</b><br><br>
+      <img src="images/pair-bluetooth-name.png" width="220" alt="Look for this name">
+    </td>
+    <td align="center">
+      <b>Compare the numbers</b><br><br>
+      <img src="images/pair-bluetooth-code.png" width="220" alt="Compare the numbers">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 The first app that uses the connection then asks for a code, as with USB. In Trezor Suite, follow what it says on the screen.
 

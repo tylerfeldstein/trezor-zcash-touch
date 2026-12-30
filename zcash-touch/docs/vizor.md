@@ -14,9 +14,26 @@ You do this once. It takes a few minutes.
 
 On the device, open **Wallets**, scroll to the end and tap **Vizor mode**. Read the text, scroll down and confirm with **Turn on**.
 
-| Open Wallets | Scroll to the end | Read and turn on |
-| :---: | :---: | :---: |
-| <img src="images/menu.png" width="200" alt="Open Wallets"> | <img src="images/vizor-menu.png" width="200" alt="Scroll to the end"> | <img src="images/vizor-turn-on.png" width="200" alt="Read and turn on"> |
+<div align="center">
+<table>
+  <tbody>
+  <tr>
+    <td align="center">
+      <b>Open Wallets</b><br><br>
+      <img src="images/menu.png" width="190" alt="Open Wallets">
+    </td>
+    <td align="center">
+      <b>Scroll to the end</b><br><br>
+      <img src="images/vizor-menu.png" width="190" alt="Scroll to the end">
+    </td>
+    <td align="center">
+      <b>Read and turn on</b><br><br>
+      <img src="images/vizor-turn-on.png" width="190" alt="Read and turn on">
+    </td>
+  </tr>
+  </tbody>
+</table>
+</div>
 
 ### 2. Choose Ledger in Vizor
 
