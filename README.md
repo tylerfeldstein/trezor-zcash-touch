@@ -14,178 +14,50 @@
 &nbsp;&nbsp;
 <img src="zcash-touch/docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
 
-[What it looks like](#what-it-looks-like) · [Apps](#apps) · [Quick start](#quick-start) · [Guides](#guides) · [How it works](zcash-touch/docs/guides/06-how-it-works.md) · [All documentation](zcash-touch/docs/README.md) · [Donate](#donate)
+[Wallets](zcash-touch/docs/wallets.md) · [Zcash](zcash-touch/docs/zcash.md) · [Vizor](zcash-touch/docs/vizor.md) · [Security](zcash-touch/docs/security.md) · [Development](zcash-touch/docs/development.md) · [Donate](#donate)
 
 </div>
 
-This is an unofficial modification of [Trezor's open-source firmware](https://github.com/trezor/trezor-firmware), version 2.13.2. It keeps the features of the stock firmware and adds three:
+This is [Trezor's open-source firmware](https://github.com/trezor/trezor-firmware) for the Safe 7, version 2.13.2, with shielded Zcash added. It's unofficial, and Trezor has nothing to do with it.
 
-- **Wallets on the device.** Open any of 11 coins on the touchscreen, and show receive addresses with QR codes. No computer needed.
-- **Shielded Zcash.** Private receive addresses, viewing key export, and signing for the Orchard and Ironwood pools. The device checks every part of a transaction before it asks you.
-- **Vizor wallet.** Turn on [Vizor mode](zcash-touch/docs/guides/07-vizor.md), and add the device in the [Vizor](https://vizor.cash) app over USB, as you would add a Ledger.
+Everything in the stock firmware is still there. On top of that you can:
 
-## What it looks like
+- open your wallets on the touchscreen and show receive addresses as QR codes, without a computer
+- receive and send shielded Zcash, with every hidden amount, address and memo checked on the device before you sign
+- use the post-quantum addresses that came with Zcash's NU8 upgrade
+- connect the device to [Vizor](https://vizor.cash), a desktop wallet for shielded Zcash
 
-### Receive shielded Zcash
+The wallet browser covers Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar, Tron and Ravencoin.
 
-Private addresses on the device itself, with a new one for every sender.
+## Sending shielded Zcash
 
-| Pick an account | Scan | Compare the text |
-| :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/zcash.png" width="180" alt="Shielded and transparent Zcash accounts"> | <img src="zcash-touch/docs/images/zcash-qr.png" width="180" alt="QR code of a shielded address"> | <img src="zcash-touch/docs/images/zcash-address.png" width="180" alt="Shielded address as text"> |
-
-### Send shielded Zcash
-
-The device checks the hidden parts of the transaction, then shows what they contain.
-
-| Recipient | Amount | Memo | Total and fee |
-| :---: | :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/vizor-send-address.png" width="180" alt="Shielded address of the recipient"> | <img src="zcash-touch/docs/images/vizor-send-amount.png" width="180" alt="Amount"> | <img src="zcash-touch/docs/images/vizor-send-memo.png" width="180" alt="Memo"> | <img src="zcash-touch/docs/images/vizor-send-total.png" width="180" alt="Total and fee, hold to sign"> |
-
-### Use it with a wallet app
-
-[Vizor](https://vizor.cash) on the left, the device on the right, during the same payment. The app prepares it, the device checks and signs it.
+Vizor prepares the payment. The device works out what the transaction really contains, shows it to you, and signs it when you hold the button.
 
 <img src="zcash-touch/docs/images/app-payment.gif" width="860" alt="A payment from start to end, in Vizor and on the device">
 
-**Add the device.** Vizor asks for the viewing key, the device asks you.
+[Set up Vizor](zcash-touch/docs/vizor.md), or [sign from the command line](zcash-touch/docs/zcash.md#from-the-command-line).
 
-<img src="zcash-touch/docs/images/app-1-add.png" width="860" alt="Vizor waits while the device asks whether to share the viewing key">
+## Before you install it
 
-**Receive.** Both show the same address. Trust the one on the device.
+- Unlocking the bootloader can't be undone. [Read this first](zcash-touch/docs/security.md#installing-it-on-a-safe-7).
+- Nobody has audited the code independently.
+- Shielded Zcash needs a 24-word or 33-word backup. The Safe 7 creates 20 words by default, and [those don't work](zcash-touch/docs/zcash.md#check-your-backup-first).
+- Trezor Suite works as before, but it only knows transparent Zcash. It won't show your shielded balance.
+- Vizor connects over USB, so its phone apps don't work with the device.
 
-<img src="zcash-touch/docs/images/app-2-receive.png" width="860" alt="The same shielded address in Vizor and on the device">
+## Try it in the emulator
 
-**Sign.** The device shows what the transaction really contains, whatever the app says.
+You need a Mac with Apple silicon. [Install the tools](zcash-touch/docs/development.md#setup), then build and start the emulator with a public test wallet:
 
-<img src="zcash-touch/docs/images/app-7-sign.png" width="860" alt="Vizor waits while the device shows the total and the fee">
-
-**Sent.**
-
-<img src="zcash-touch/docs/images/app-8-sent.png" width="860" alt="Vizor shows the completed payment">
-
-To set it up, turn on Vizor mode once. After that, Vizor finds the device over USB.
-
-| | 1. Pick Vizor mode | 2. Turn it on |
-| :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/vizor.gif" width="180" alt="Turning on Vizor mode and adding an account"> | <img src="zcash-touch/docs/images/vizor-menu.png" width="180" alt="Vizor mode at the end of the list of wallets"> | <img src="zcash-touch/docs/images/vizor-turn-on.png" width="180" alt="Question before Vizor mode is turned on"> |
-
-[Use the Vizor wallet](zcash-touch/docs/guides/07-vizor.md) has every step.
-
-### Know where your coins go
-
-| Shield, or move to the newest pool | Withdraw to your own public address | Pay a public address |
-| :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/vizor-move-total.png" width="180" alt="Moving own coins, only the fee leaves the wallet"> | <img src="zcash-touch/docs/images/vizor-own-address.png" width="180" alt="The device recognizes a public address of the same wallet"> | <img src="zcash-touch/docs/images/deshield-address.png" width="180" alt="Paying a transparent address of somebody else"> |
-
-### Receive any coin
-
-| Pick a coin | Pick an account | Scan | Compare the text |
-| :---: | :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/coins.png" width="180" alt="List of coins"> | <img src="zcash-touch/docs/images/bitcoin.png" width="180" alt="Bitcoin account types"> | <img src="zcash-touch/docs/images/bitcoin-qr.png" width="180" alt="QR code of a Bitcoin address"> | <img src="zcash-touch/docs/images/bitcoin-address.png" width="180" alt="Bitcoin address as text"> |
-
-Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar, Tron and Ravencoin.
-
-### Open a hidden wallet
-
-| | Pick the wallet | Type the passphrase on the device |
-| :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/passphrase.gif" width="180" alt="Opening a passphrase wallet"> | <img src="zcash-touch/docs/images/wallet-choice.png" width="180" alt="Standard or passphrase wallet"> | <img src="zcash-touch/docs/images/passphrase.png" width="180" alt="Keyboard for the passphrase"> |
-
-### Get warned
-
-| High fee | Payment you could not find again | Backup too short |
-| :---: | :---: | :---: |
-| <img src="zcash-touch/docs/images/warning-fee.png" width="180" alt="Warning about a high fee"> | <img src="zcash-touch/docs/images/warning-hidden.png" width="180" alt="Warning about a hidden payment"> | <img src="zcash-touch/docs/images/refused-20-words.png" width="180" alt="Shielded Zcash refused with a 20-word backup"> |
-
-## Apps
-
-| App | For | Connection |
-| --- | --- | --- |
-| [Vizor](https://vizor.cash) | Shielded Zcash: balance, receive, send, shield | USB, on macOS, Windows and Linux. [Guide](zcash-touch/docs/guides/07-vizor.md) |
-| `trezorctl` and `zcash-bridge` | Shielded Zcash from the command line | USB or Bluetooth. [Guide](zcash-touch/docs/guides/03-send-zcash.md) |
-| [Trezor Suite](https://trezor.io/trezor-suite) | Everything the stock firmware does | USB or Bluetooth |
-| MetaMask, Rabby, Exodus, Backpack and [others](https://trezor.io/third-party-wallet-apps) | Ethereum, Solana and more | As with the stock firmware |
-
-```mermaid
-flowchart LR
-    V[Vizor] -- "USB, Vizor mode" --> D
-    T[trezorctl + zcash-bridge] -- "USB or Bluetooth" --> D
-    S[Trezor Suite and other apps] -- "USB or Bluetooth" --> D
-    D[Safe 7: check, show, sign]
+```bash
+zcash-touch/tools/build-emulator.sh
 ```
 
-[Which app for what](zcash-touch/docs/guides/08-apps.md) has the details, and what does not work.
+```bash
+source zcash-touch/tools/env.sh && ./core/emu.py -s -t
+```
 
-## Compared with the stock firmware
-
-| | Stock 2.13.2 | This firmware |
-| --- | :---: | :---: |
-| Everything in the stock firmware | ✓ | ✓ |
-| Browse coins and accounts on the device | – | ✓ |
-| Receive addresses with QR codes, without a computer | – | ✓ |
-| Transparent Zcash | ✓ | ✓ |
-| Shielded Zcash: receive, viewing key, send | – | ✓ |
-| Works with the Vizor wallet over USB | – | [In Vizor mode](zcash-touch/docs/guides/07-vizor.md) |
-| Touching the screen does not wake the device | Has to be turned on | [Default](zcash-touch/docs/02-design/05-sleep.md) |
-| Works with Trezor Suite | ✓ | Suite does not know the shielded part |
-| Signed by Trezor | ✓ | **No** |
-
-## Quick start
-
-You need a Mac with Apple silicon. You can try everything in the emulator first.
-
-1. Follow [setup](zcash-touch/docs/01-getting-started/01-setup.md) to get the code and the tools.
-2. Build the emulator:
-
-   ```bash
-   zcash-touch/tools/build-emulator.sh
-   ```
-
-3. Start it with a public test wallet:
-
-   ```bash
-   source zcash-touch/tools/env.sh && ./core/emu.py -s -t
-   ```
-
-4. Tap the bar at the bottom of the homescreen, then **Wallets**.
-
-Never type a real seed into the emulator.
-
-## Guides
-
-| Guide | |
-| --- | --- |
-| [1. Browse wallets and receive](zcash-touch/docs/guides/01-wallets.md) | Coins, accounts, QR codes, next address |
-| [2. Receive shielded Zcash](zcash-touch/docs/guides/02-receive-zcash.md) | Which backup you need, private addresses, viewing key |
-| [3. Send shielded Zcash](zcash-touch/docs/guides/03-send-zcash.md) | The whole path from an unsigned to a finished transaction |
-| [4. Passphrase wallets](zcash-touch/docs/guides/04-passphrase.md) | Opening a hidden wallet on the device |
-| [5. Warnings](zcash-touch/docs/guides/05-warnings.md) | What each warning means and what to do |
-| [6. How it works](zcash-touch/docs/guides/06-how-it-works.md) | The parts, and why the device can trust what it shows |
-| [7. Use the Vizor wallet](zcash-touch/docs/guides/07-vizor.md) | A wallet app for shielded Zcash, over USB |
-| [8. Which app for what](zcash-touch/docs/guides/08-apps.md) | Apps which work with this firmware |
-| [Installing on your Safe 7](zcash-touch/docs/04-security/02-installing-on-a-device.md) | Read this first. Unlocking the bootloader cannot be undone |
-
-## Staying up to date
-
-This follows Trezor's releases. `zcash-touch/tools/update-from-trezor.sh` says whether there is a new one, and [merges it](zcash-touch/docs/05-maintenance/02-upstream.md).
-
-## Security
-
-The connected computer is assumed to be hostile. The device recomputes commitments, encrypted notes, fee and digest, and refuses what does not match. Curve arithmetic and signatures come from the official `orchard` crate. We wrote none of our own.
-
-- [Threat model](zcash-touch/docs/04-security/01-threat-model.md)
-- [Internal review](zcash-touch/docs/04-security/04-review-2026-12-29.md). It does not replace an audit.
-- [How it is tested](zcash-touch/docs/01-getting-started/03-testing.md): hostile hosts, malformed data, and transactions checked by the official Zcash verifier
-
-## Repository
-
-| Path | Content |
-| --- | --- |
-| [`zcash-touch/docs/`](zcash-touch/docs/README.md) | Guides and documentation of what we added, one topic per file |
-| `zcash-touch/tools/` | Scripts to build, test and record, and `zcash-bridge`, the computer's side of shielded signing |
-| `core/src/apps/wallets/`, `core/src/apps/zcash/` | The wallet browser and shielded Zcash. [Where the rest is](zcash-touch/docs/02-design/04-code-map.md) |
-| Everything else | Trezor's firmware. Its documentation is in [`docs/`](docs/) |
+Tap the bar at the bottom of the homescreen, then **Wallets**. Never type a real seed into the emulator.
 
 ## Donate
 
@@ -257,8 +129,8 @@ Better yet, hire me. My hardware wallet is very well protected, mostly because t
 
 ## Credits and license
 
-Built on [Trezor's firmware](https://github.com/trezor/trezor-firmware). The Zcash cryptography is the [`orchard`](https://github.com/zcash/orchard) crate and its relatives, by the Zcash developers. The pictures of the app show [Vizor](https://github.com/chainapsis/vizor-wallet) with made-up coins.
+Most of this is [Trezor's firmware](https://github.com/trezor/trezor-firmware). The shielded cryptography is the [`orchard`](https://github.com/zcash/orchard) crate by the Zcash developers, and the post-quantum signatures are [Bonsai](https://github.com/valargroup/bonsai). The pictures show [Vizor](https://github.com/chainapsis/vizor-wallet) with made-up coins.
 
-Released under [GPL-3.0](COPYING), like most of the firmware. [Licenses](zcash-touch/docs/05-maintenance/03-licenses.md) lists every part.
+The license is [GPL-3.0](COPYING), like most of the firmware. Some parts [have others](zcash-touch/docs/licenses.md).
 
-This project is not affiliated with, endorsed by or supported by Trezor, SatoshiLabs, Ledger, Vizor or the Zcash organizations. Trezor, Ledger and Zcash are trademarks of their owners, named here only to say what this runs on and works with. Please do not report problems with this firmware to them.
+This project is not affiliated with Trezor, SatoshiLabs, Ledger, Vizor or the Zcash organizations, and their names are trademarks of their owners. Please report problems [here](SECURITY.md), not to them.

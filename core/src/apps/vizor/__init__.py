@@ -4,7 +4,7 @@ Lets the Vizor wallet use this device as if it were a Ledger with the Zcash app.
 The device speaks the open protocol of that app over USB, so the wallet needs no change.
 The user enables this in the wallet browser. It replaces the security key interface.
 
-documentation: zcash-touch/docs/03-zcash/07-vizor.md
+documentation: zcash-touch/docs/vizor.md
 """
 
 

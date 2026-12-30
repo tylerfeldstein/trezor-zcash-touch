@@ -3,7 +3,7 @@
 #   zcash-touch/tools/update-from-trezor.sh                 is there a new release, and would it conflict?
 #   zcash-touch/tools/update-from-trezor.sh check main      the same for unreleased code
 #   zcash-touch/tools/update-from-trezor.sh merge [tag]     merge the release on a new branch
-# Never pushes anything and never touches the main branch. See docs/05-maintenance/02-upstream.md.
+# Never pushes anything and never touches the main branch. See docs/development.md.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 url=https://github.com/trezor/trezor-firmware.git
@@ -108,4 +108,4 @@ else
   git commit --quiet --no-edit
   echo "OK: merged on branch $branch"
 fi
-echo "Continue with step 3 of zcash-touch/docs/05-maintenance/02-upstream.md"
+echo "See "Updating to a new Trezor release" in zcash-touch/docs/development.md"

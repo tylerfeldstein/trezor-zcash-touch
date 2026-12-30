@@ -31,4 +31,8 @@ rm -rf "$raw"; mkdir -p "$raw"
 export SAFE7_MEDIA="$raw" SAFE7_VIZOR_DIR="$SAFE7_ROOT/build/zcash-vizor"
 export SAFE7_VIZOR_APP="cd '$app' && env -u CFLAGS '$flutter' test integration_test/ledger_speculos_desktop_test.dart -d macos --plain-name capture --dart-define=VIZOR_E2E_HIDDEN_WINDOW=true"
 zcash-touch/tools/test-emulator.sh tests/click_tests/device_menu/test_vizor_app.py || { tail -40 "$raw/app.log"; exit 1; }
-python zcash-touch/tools/render-vizor-media.py "$raw" zcash-touch/docs/images
+out=build/media-vizor-images; mkdir -p "$out"
+python zcash-touch/tools/render-vizor-media.py "$raw" "$out"
+for file in zcash-touch/docs/images/*; do
+    if [ -f "$out/${file##*/}" ]; then cp "$out/${file##*/}" "$file"; fi
+done
