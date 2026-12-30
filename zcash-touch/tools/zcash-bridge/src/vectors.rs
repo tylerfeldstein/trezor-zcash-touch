@@ -71,6 +71,8 @@ pub struct Setup {
     pub seed: Vec<u8>,
     pub fvk: FullViewingKey,
     pub foreign: Address,
+    /// Multiplies the amounts of some transactions, for pictures.
+    pub scale: u64,
 }
 
 /// A note received earlier. It is the only leaf of the commitment tree.
@@ -128,20 +130,25 @@ pub fn finalize(builder: Builder<zcash_protocol::consensus::MainNetwork, ()>) ->
 
 /// Ironwood: pay someone 0.004 with a memo, the rest is change.
 fn send(setup: &Setup, height: u32, text: &str, hidden: bool) -> Result<Pczt> {
-    let Setup { fvk, foreign, .. } = setup;
+    let Setup {
+        fvk,
+        foreign,
+        scale,
+        ..
+    } = setup;
     let coin = received(
         fvk.address_at(0u32, Scope::External),
-        1_000_000,
+        1_000_000 * scale,
         NoteVersion::V3,
     );
     let mut builder = builder(height, None, Some(&coin));
     builder.add_ironwood_spend::<Fee>(fvk.clone(), coin.0, coin.1)?;
     let ovk = (!hidden).then(|| fvk.to_ovk(Scope::External));
-    builder.add_ironwood_output::<Fee>(ovk, *foreign, zat(400_000), memo(text))?;
+    builder.add_ironwood_output::<Fee>(ovk, *foreign, zat(400_000 * scale), memo(text))?;
     builder.add_ironwood_output::<Fee>(
         Some(fvk.to_ovk(Scope::Internal)),
         fvk.address_at(0u32, Scope::Internal),
-        zat(600_000 - fee(height, 2)),
+        zat(600_000 * scale - fee(height, 2)),
         MemoBytes::empty(),
     )?;
     finalize(builder)
@@ -168,16 +175,19 @@ fn deshield(setup: &Setup) -> Result<Pczt> {
     let fvk = &setup.fvk;
     let coin = received(
         fvk.address_at(0u32, Scope::External),
-        1_000_000,
+        1_000_000 * setup.scale,
         NoteVersion::V3,
     );
     let mut builder = builder(NU8_HEIGHT, None, Some(&coin));
     builder.add_ironwood_spend::<Fee>(fvk.clone(), coin.0, coin.1)?;
-    builder.add_transparent_output(&TransparentAddress::PublicKeyHash([7; 20]), zat(300_000))?;
+    builder.add_transparent_output(
+        &TransparentAddress::PublicKeyHash([7; 20]),
+        zat(300_000 * setup.scale),
+    )?;
     builder.add_ironwood_output::<Fee>(
         Some(fvk.to_ovk(Scope::Internal)),
         fvk.address_at(0u32, Scope::Internal),
-        zat(700_000 - fee(NU8_HEIGHT, 3)),
+        zat(700_000 * setup.scale - fee(NU8_HEIGHT, 3)),
         MemoBytes::empty(),
     )?;
     finalize(builder)
@@ -280,16 +290,16 @@ fn withdraw(setup: &Setup, scope: TransparentKeyScope) -> Result<Pczt> {
     let (pubkey, address, derivation) = own_public_address(setup, scope)?;
     let coin = received(
         fvk.address_at(0u32, Scope::External),
-        1_000_000,
+        1_000_000 * setup.scale,
         NoteVersion::V3,
     );
     let mut builder = builder(NU8_HEIGHT, None, Some(&coin));
     builder.add_ironwood_spend::<Fee>(fvk.clone(), coin.0, coin.1)?;
-    builder.add_transparent_output(&address, zat(300_000))?;
+    builder.add_transparent_output(&address, zat(300_000 * setup.scale))?;
     builder.add_ironwood_output::<Fee>(
         Some(fvk.to_ovk(Scope::Internal)),
         fvk.address_at(0u32, Scope::Internal),
-        zat(700_000 - fee(NU8_HEIGHT, 3)),
+        zat(700_000 * setup.scale - fee(NU8_HEIGHT, 3)),
         MemoBytes::empty(),
     )?;
     let pczt = finalize(builder)?;
@@ -374,8 +384,10 @@ fn annotate(pczt: Pczt, foreign: Address, entered: &str) -> Result<Pczt> {
         .finish())
 }
 
-pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
+/// With another `scale` and `text` than in our tests, the payments look like everyday ones.
+pub fn write(dir: &str, seed: &[u8], scale: u64, text: &str) -> Result<()> {
     let setup = Setup {
+        scale,
         seed: seed.to_vec(),
         fvk: account_key(seed, 0)?.1,
         foreign: account_key(&[9; 32], 0)?
@@ -415,10 +427,7 @@ pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
     write_vizor("tex_second", pay_from_public_address(&setup)?)?;
 
     for (name, pczt) in [
-        (
-            "send",
-            send(&setup, NU8_HEIGHT, "Thanks for the coffee", false)?,
-        ),
+        ("send", send(&setup, NU8_HEIGHT, text, false)?),
         ("send_nu6_3", send(&setup, NU6_3_HEIGHT, "", false)?),
         ("send_nu7", send(&setup, NU7_HEIGHT, "", false)?),
         (

@@ -56,14 +56,79 @@ class _CaptureServer extends _AcceptingLightwalletd {
   );
 }
 
+/// A made-up price, so that the app shows dollars too.
+class _CaptureMarket implements ZecMarketDataSource {
+  const _CaptureMarket();
+
+  @override
+  Future<ZecMarketData?> fetchMarketData() async =>
+      const ZecMarketData(usdPrice: 250, change24hPct: 1.8);
+}
+
+/// One entry of the made-up history.
+rust_sync.TransactionInfo _entry(
+  String kind,
+  int amount,
+  Duration age, {
+  int fee = 2000,
+}) {
+  final time = BigInt.from(
+    DateTime.now().subtract(age).millisecondsSinceEpoch ~/ 1000,
+  );
+  final sent = kind == 'sent';
+  return rust_sync.TransactionInfo(
+    txidHex: BigInt.from(amount + age.inMinutes).toRadixString(16) * 12,
+    minedHeight: BigInt.from(3730000 - age.inSeconds ~/ 75),
+    expiredUnmined: false,
+    accountBalanceDelta: sent ? -amount - fee : amount,
+    fee: BigInt.from(sent ? fee : 0),
+    feeState: sent
+        ? rust_sync.TransactionFeeState.known
+        : rust_sync.TransactionFeeState.notApplicable,
+    blockTime: time,
+    isTransparent: false,
+    txKind: kind,
+    displayAmount: BigInt.from(amount),
+    displayPool: 'ironwood',
+    activityPool: 'ironwood',
+    createdTime: time,
+    detailsComplete: true,
+    provisional: false,
+    effectsSettled: true,
+    amountIncludesFee: false,
+  );
+}
+
+final _history = [
+  _entry('received', 150000000, const Duration(hours: 20)),
+  _entry('sent', 8500000, const Duration(days: 2, hours: 3)),
+  _entry('received', 420000000, const Duration(days: 6)),
+  _entry('received', 687000000, const Duration(days: 13)),
+];
+
 class _CaptureSync extends SyncNotifier {
-  _CaptureSync(this.accountUuid, this.balance);
+  _CaptureSync(this.accountUuid, this.balance, this.payment);
+
+  /// The payment of this recording, once it is sent
+  final rust_sync.TransactionInfo payment;
 
   final String accountUuid;
   final BigInt balance;
 
   @override
-  Future<SyncState> build() async => SyncState(
+  Future<SyncState> build() async => _state(balance, _history);
+
+  void showPayment() => state = AsyncData(
+    _state(balance + BigInt.from(payment.accountBalanceDelta), [
+      payment,
+      ..._history,
+    ]),
+  );
+
+  SyncState _state(
+    BigInt balance,
+    List<rust_sync.TransactionInfo> transactions,
+  ) => SyncState(
     accountUuid: accountUuid,
     hasAccountScopedData: true,
     isSyncComplete: true,
@@ -74,6 +139,7 @@ class _CaptureSync extends SyncNotifier {
     spendableBalance: balance,
     displaySpendableBalance: balance,
     totalBalance: balance,
+    recentTransactions: transactions,
   );
 
   @override
@@ -274,13 +340,14 @@ Future<void> _capture(WidgetTester tester) async {
             () => _CaptureSync(
               account.uuid,
               BigInt.from(payment['balance'] as int),
+              _entry('sent', payment['amount'] as int, Duration.zero),
             ),
           ),
           addressBookRepositoryProvider.overrideWithValue(
             _EmptyAddressBookRepository(),
           ),
           zecMarketDataSourceProvider.overrideWithValue(
-            const _EmptyMarketDataSource(),
+            const _CaptureMarket(),
           ),
           zecMarketDataCacheProvider.overrideWithValue(
             _MemoryMarketDataCache(),
@@ -323,6 +390,26 @@ Future<void> _capture(WidgetTester tester) async {
   await _shot(tester, 'app-receive');
 
   // 3. Send
+  router().go('/send');
+  await settle();
+  await tester.enterText(
+    find.byKey(const ValueKey('send_address_field')),
+    payment['address'] as String,
+  );
+  await settle();
+  await tester.enterText(
+    find.byKey(const ValueKey('send_amount_field')),
+    '0.2',
+  );
+  await settle();
+  await tester.tap(find.byKey(const ValueKey('send_add_memo_card')));
+  await settle();
+  await tester.enterText(
+    find.byKey(const ValueKey('send_memo_field')),
+    payment['memo'] as String,
+  );
+  await settle();
+  await _shot(tester, 'app-send');
   router().go('/send/review?flow=capture', extra: review);
   await settle();
   await _shot(tester, 'app-review');
@@ -343,5 +430,12 @@ Future<void> _capture(WidgetTester tester) async {
   expect(lightwalletd.sendTransactionCount, 1);
   await settle();
   await _shot(tester, 'app-sent');
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(Scaffold).first),
+  );
+  (container.read(syncProvider.notifier) as _CaptureSync).showPayment();
+  router().go('/home');
+  await settle();
+  await _shot(tester, 'app-done');
   await lightwalletd.stop();
 }

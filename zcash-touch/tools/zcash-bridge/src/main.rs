@@ -20,6 +20,7 @@ const USAGE: &str = "Usage:
   zcash-bridge finish <in.pczt> <signatures.json>    signed transaction as hex
   zcash-bridge complete <signed.pczt>                the same, signatures are in the file
   zcash-bridge vectors <directory> <seed as hex>     test transactions
+  zcash-bridge demo <directory> <seed as hex>        the same with everyday amounts
   zcash-bridge address <seed as hex> <account> <index>
   zcash-bridge pq-address <seed as hex> <account>
   zcash-bridge pq-public-key <seed as hex> <account>
@@ -49,7 +50,12 @@ fn main() -> Result<()> {
             eprintln!("txid {txid}");
             println!("{}", hex::encode(tx));
         }
-        ["vectors", dir, seed] => vectors::write(dir, &hex::decode(seed)?)?,
+        ["vectors", dir, seed] => {
+            vectors::write(dir, &hex::decode(seed)?, 1, "Thanks for the coffee")?
+        }
+        ["demo", dir, seed] => {
+            vectors::write(dir, &hex::decode(seed)?, 50, "Dinner on Friday, thank you!")?
+        }
         ["address", seed, account, index] => {
             let fvk = vectors::account_key(&hex::decode(seed)?, account.parse()?)?.1;
             println!("{}", vectors::unified_address(&fvk, index.parse()?)?);

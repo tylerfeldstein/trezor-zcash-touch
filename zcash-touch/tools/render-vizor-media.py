@@ -15,17 +15,25 @@ RADIUS = 14
 STEP_MS = 2600
 COLORS = 255
 # name of the step, picture of the app, screen of the device
-STEPS = (
-    ("app-1-add", "app-approve", "app-add-device"),
-    ("app-2-receive", "app-receive", "app-receive-device-text"),
-    ("app-3-review", "app-review", "app-home-device"),
-    ("app-4-check", "app-sign", "app-send-device-address"),
-    ("app-5-amount", "app-sign", "app-send-device-amount"),
-    ("app-6-memo", "app-sign", "app-send-device-memo"),
-    ("app-7-sign", "app-sign", "app-send-device-total"),
-    ("app-8-sent", "app-sent", "app-home-device"),
+SETUP = (
+    ("app-pick", "app-pick-ledger", "app-home-device"),
+    ("app-connect", "app-connect", "app-home-device"),
+    ("app-add", "app-approve", "app-add-device"),
+    ("app-name", "app-name", "app-home-device"),
+    ("app-home", "app-home", "app-home-device"),
+    ("app-receive", "app-receive", "app-receive-device-text"),
 )
-STILLS = ("app-1-add", "app-2-receive", "app-4-check", "app-7-sign", "app-8-sent")
+PAYMENT = (
+    ("app-send", "app-send", "app-home-device"),
+    ("app-review", "app-review", "app-home-device"),
+    ("app-check", "app-sign", "app-send-device-address"),
+    ("app-amount", "app-sign", "app-send-device-amount"),
+    ("app-memo", "app-sign", "app-send-device-memo"),
+    ("app-total", "app-sign", "app-send-device-total"),
+    ("app-sent", "app-sent", "app-home-device"),
+    ("app-done", "app-done", "app-home-device"),
+)
+ANIMATIONS = {"app-setup": SETUP, "app-payment": PAYMENT}
 
 
 def window(path: Path) -> Image.Image:
@@ -52,26 +60,26 @@ def main(raw: Path, out: Path) -> None:
     for old in (*out.glob("app-*.png"), *out.glob("app-*.gif")):
         old.unlink()
     recorded = screens(raw)
-    frames = []
-    for name, app, screen in STEPS:
-        left = window(raw / "app" / f"{app}.png")
-        right = device.frame(Image.open(recorded[screen]))
-        size = (left.width + GAP + right.width, HEIGHT)
-        image = Image.new("RGBA", size, (0, 0, 0, 0))
-        image.paste(left, (0, (HEIGHT - left.height) // 2))
-        image.paste(right, (left.width + GAP, 0))
-        if name in STILLS:
+    for animation, steps in ANIMATIONS.items():
+        frames = []
+        for name, app, screen in steps:
+            left = window(raw / "app" / f"{app}.png")
+            right = device.frame(Image.open(recorded[screen]))
+            size = (left.width + GAP + right.width, HEIGHT)
+            image = Image.new("RGBA", size, (0, 0, 0, 0))
+            image.paste(left, (0, (HEIGHT - left.height) // 2))
+            image.paste(right, (left.width + GAP, 0))
             image.save(out / f"{name}.png", optimize=True)
-        frames.append(device._quantize(image, COLORS))
-    frames[0].save(
-        out / "app-payment.gif",
-        save_all=True,
-        append_images=frames[1:],
-        duration=STEP_MS,
-        loop=0,
-        transparency=COLORS,
-        disposal=2,
-    )
+            frames.append(device._quantize(image, COLORS))
+        frames[0].save(
+            out / f"{animation}.gif",
+            save_all=True,
+            append_images=frames[1:],
+            duration=STEP_MS,
+            loop=0,
+            transparency=COLORS,
+            disposal=2,
+        )
 
 
 main(Path(sys.argv[1]), Path(sys.argv[2]))

@@ -4,7 +4,6 @@
 #   FLUTTER=<path>  the flutter program, in the version named in Vizor's .fvmrc
 # Everything on the screens of the app is Vizor's own. The coins are made up, and a
 # stand-in on this computer takes the transaction, so nothing reaches the network.
-# Run check-vizor.sh first, it creates the payment.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 cd "$SAFE7_ROOT"
@@ -28,7 +27,9 @@ if [ ! -d "$app/build/macos/Build/Products/Debug/Vizor.app" ]; then
 fi
 
 rm -rf "$raw"; mkdir -p "$raw"
-export SAFE7_MEDIA="$raw" SAFE7_VIZOR_DIR="$SAFE7_ROOT/build/zcash-vizor"
+demo="$SAFE7_ROOT/build/zcash-demo"
+zcash-touch/tools/make-demo.sh "$demo"
+export SAFE7_MEDIA="$raw" SAFE7_VIZOR_DIR="$demo"
 export SAFE7_VIZOR_APP="cd '$app' && env -u CFLAGS '$flutter' test integration_test/ledger_speculos_desktop_test.dart -d macos --plain-name capture --dart-define=VIZOR_E2E_HIDDEN_WINDOW=true"
 zcash-touch/tools/test-emulator.sh tests/click_tests/device_menu/test_vizor_app.py || { tail -40 "$raw/app.log"; exit 1; }
 out=build/media-vizor-images; mkdir -p "$out"

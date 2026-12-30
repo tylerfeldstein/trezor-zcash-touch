@@ -71,7 +71,7 @@ zcash-touch/tools/test-emulator.sh tests/device_tests/zcash
 | `check-vendored.sh` | Compares the patched `pasta_curves` with the published crate |
 | `build-device.sh` | Compiles for the Safe 7 in Docker and checks that it fits in flash |
 | `test-heap.py`, `stack-depth.py` | Measure memory use |
-| `make-media.sh`, `make-vizor-media.sh` | Record the pictures in these docs |
+| `make-media.sh`, `make-vizor-media.sh` | Record the pictures in these docs, with made-up coins from `make-demo.sh` |
 
 ## Updating to a new Trezor release
 

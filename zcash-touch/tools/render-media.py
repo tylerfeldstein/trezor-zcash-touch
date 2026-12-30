@@ -17,7 +17,19 @@ LOGO = (272, 654, 320, 718)
 METAL = 125
 METAL_CURVE = 24
 # scenes which also become an animation
-GIFS = ("wallets", "zcash", "send", "passphrase", "vizor", "vizor-send")
+GIFS = (
+    "create-wallet",
+    "restore-wallet",
+    "pair-usb",
+    "pair-bluetooth",
+    "settings",
+    "wallets",
+    "zcash",
+    "post-quantum",
+    "send",
+    "passphrase",
+    "vizor",
+)
 SHOT_MS = 1500
 STEP_MS = 280
 TRANSPARENT = 128  # index of the color, after those of the picture

@@ -10,11 +10,11 @@
 
 <img src="zcash-touch/docs/images/zcash.gif" width="250" alt="Opening a shielded Zcash address">
 &nbsp;&nbsp;
-<img src="zcash-touch/docs/images/vizor-send.gif" width="250" alt="Checking a shielded payment from the Vizor wallet">
+<img src="zcash-touch/docs/images/send.gif" width="250" alt="Checking a shielded payment">
 &nbsp;&nbsp;
 <img src="zcash-touch/docs/images/wallets.gif" width="250" alt="Browsing coins and showing a Bitcoin address">
 
-[Wallets](zcash-touch/docs/wallets.md) · [Zcash](zcash-touch/docs/zcash.md) · [Vizor](zcash-touch/docs/vizor.md) · [Security](zcash-touch/docs/security.md) · [Development](zcash-touch/docs/development.md) · [Donate](#donate)
+[Setup](zcash-touch/docs/setup.md) · [Pairing](zcash-touch/docs/pairing.md) · [Wallets](zcash-touch/docs/wallets.md) · [Zcash](zcash-touch/docs/zcash.md) · [Vizor](zcash-touch/docs/vizor.md) · [Security](zcash-touch/docs/security.md) · [Development](zcash-touch/docs/development.md) · [Donate](#donate)
 
 </div>
 
@@ -29,13 +29,34 @@ Everything in the stock firmware is still there. On top of that you can:
 
 The wallet browser covers Bitcoin, Ethereum, Zcash, Solana, XRP, Litecoin, Dogecoin, Bitcoin Cash, Stellar, Tron and Ravencoin.
 
+## Start here
+
+1. [Set up the device](zcash-touch/docs/setup.md): install the tools and the firmware, then create or restore a wallet.
+2. [Pair it](zcash-touch/docs/pairing.md) with your computer or phone, over USB or Bluetooth.
+3. [Connect Vizor](zcash-touch/docs/vizor.md) to see your shielded balance and send payments.
+
+| Create a wallet | Pair over USB | Pair over Bluetooth | Turn on Vizor mode |
+| :---: | :---: | :---: | :---: |
+| <img src="zcash-touch/docs/images/create-wallet.gif" width="190" alt="Create a wallet"> | <img src="zcash-touch/docs/images/pair-usb.gif" width="190" alt="Pair over USB"> | <img src="zcash-touch/docs/images/pair-bluetooth.gif" width="190" alt="Pair over Bluetooth"> | <img src="zcash-touch/docs/images/vizor.gif" width="190" alt="Turn on Vizor mode"> |
+
+After that, these are the things you do every day:
+
+- [Receive Bitcoin and other coins](zcash-touch/docs/wallets.md)
+- [Receive shielded Zcash](zcash-touch/docs/zcash.md#receive)
+- [Send shielded Zcash](zcash-touch/docs/vizor.md#send)
+- [Open a passphrase wallet](zcash-touch/docs/wallets.md#passphrase-wallets)
+
 ## Sending shielded Zcash
 
 Vizor prepares the payment. The device works out what the transaction really contains, shows it to you, and signs it when you hold the button.
 
 <img src="zcash-touch/docs/images/app-payment.gif" width="860" alt="A payment from start to end, in Vizor and on the device">
 
-[Set up Vizor](zcash-touch/docs/vizor.md), or [sign from the command line](zcash-touch/docs/zcash.md#from-the-command-line).
+Follow it [step by step](zcash-touch/docs/vizor.md#send), or [sign from the command line](zcash-touch/docs/zcash.md#from-the-command-line).
+
+This is what Vizor looks like once the device is connected:
+
+<img src="zcash-touch/docs/images/app-home.png" width="860" alt="Vizor with a shielded balance, next to the device">
 
 ## Before you install it
 

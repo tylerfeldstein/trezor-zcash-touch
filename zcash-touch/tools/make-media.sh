@@ -6,6 +6,9 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 raw="$SAFE7_ROOT/build/media"; rm -rf "$raw"; mkdir -p "$raw"
+demo="$SAFE7_ROOT/build/zcash-demo"
+"$SAFE7_ROOT/zcash-touch/tools/make-demo.sh" "$demo"
+export SAFE7_DEMO="$demo"
 test=tests/click_tests/device_menu/test_media.py
 SAFE7_MEDIA="$raw" "$SAFE7_ROOT/zcash-touch/tools/test-emulator.sh" "$test -k test_sign" "$test -k (not(test_sign))"
 out="$SAFE7_ROOT/build/media-images"; docs="$SAFE7_ROOT/zcash-touch/docs/images"; mkdir -p "$out"

@@ -15,10 +15,12 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from .common import open_device_menu
+from trezorlib import device
+
+from .common import enter_pin, open_device_menu
 from .ledger import LedgerClient
-from .test_media import WORDS_12, Scene
-from .test_vizor import EXPECTED, Background, _compact, _port, _switch
+from .test_media import IN_USE, Scene
+from .test_vizor import Background, _compact, _port, _switch
 from .test_wallets import _select
 
 if TYPE_CHECKING:
@@ -30,6 +32,9 @@ pytestmark = [
     pytest.mark.models("t3w1"),
     pytest.mark.skipif(APP is None, reason="on demand only"),
 ]
+
+MEMO = "Dinner on Friday, thank you!"  # as in the `demo` of zcash-bridge
+BALANCE = 1_248_500_000
 
 
 class _Server(BaseHTTPRequestHandler):
@@ -70,15 +75,22 @@ class _Server(BaseHTTPRequestHandler):
         pass
 
 
-@pytest.mark.setup_client(mnemonic=WORDS_12)
+@pytest.mark.setup_client(**IN_USE)
 def test_vizor_app(device_handler: "BackgroundDeviceHandler"):
     vectors = Path(os.environ["SAFE7_VIZOR_DIR"])
     media = Path(os.environ["SAFE7_MEDIA"])
     debug = device_handler.debuglink()
+    enter_pin(device_handler)
+    # the app needs a while to start
+    device_handler.run_with_session(device.apply_settings, auto_lock_delay_ms=600_000)
+    debug.synchronize_at("Auto-lock")
+    debug.press_yes()
+    device_handler.result()
     _switch(debug)
 
     transaction = json.loads((vectors / "send.json").read_text())
     amounts = [int(action["amount"]) for action in transaction["ironwood"]]
+    expected = ["u1", "0.2 ZEC", MEMO, "0.20002 ZEC"]
     _Server.ledger = LedgerClient(_port(device_handler), timeout=120)
     _Server.directory = media / "app"
     _Server.directory.mkdir(parents=True)
@@ -87,8 +99,8 @@ def test_vizor_app(device_handler: "BackgroundDeviceHandler"):
         "address": (vectors / "vizor/entered_address").read_text(),
         "amount": amounts[0],
         "fee": 2_000,
-        "balance": sum(amounts) + 2_000,
-        "memo": EXPECTED["send"][2],
+        "balance": BALANCE,
+        "memo": MEMO,
         "branch": f"{transaction['branch_id']:08x}",
     }
     for name in ("app-approve", "app-receive", "app-sign"):
@@ -123,8 +135,6 @@ def test_vizor_app(device_handler: "BackgroundDeviceHandler"):
 
     # Add the account
     wait_for_app("app-approve")
-    app.wait_for(debug, "24-word")
-    debug.press_yes(wait=False)
     app.wait_for(debug, "see all payments")
     scene = Scene(debug, "app-add")
     scene.shot("app-add-device")
@@ -137,8 +147,6 @@ def test_vizor_app(device_handler: "BackgroundDeviceHandler"):
     _select(debug, "Wallets")
     _select(debug, "Zcash")
     _select(debug, "Shielded")
-    app.wait_for(debug, "24-word")
-    debug.press_yes()
     debug.synchronize_at("ReceiveScreen")
     scene = Scene(debug, "app-receive")
     scene.shot("app-receive-device")
@@ -160,7 +168,7 @@ def test_vizor_app(device_handler: "BackgroundDeviceHandler"):
     wait_for_app("app-sign")
     scene = Scene(debug, "app-send")
     names = ["address", "amount", "memo", "total"]
-    for name, text in zip(names, EXPECTED["send"]):
+    for name, text in zip(names, expected):
         app.wait_for(debug, text)
         scene.shot(f"app-send-device-{name}")
         if name == "address":
