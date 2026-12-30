@@ -7,6 +7,7 @@
 
 mod export;
 mod finish;
+mod pq_vectors;
 mod vectors;
 
 use std::fs;
@@ -20,6 +21,8 @@ const USAGE: &str = "Usage:
   zcash-bridge complete <signed.pczt>                the same, signatures are in the file
   zcash-bridge vectors <directory> <seed as hex>     test transactions
   zcash-bridge address <seed as hex> <account> <index>
+  zcash-bridge pq-address <seed as hex> <account>
+  zcash-bridge pq-public-key <seed as hex> <account>
   zcash-bridge check-viewing-key <uview...> <seed as hex> <account>";
 
 pub fn read_pczt(path: &str) -> Result<Pczt> {
@@ -50,6 +53,14 @@ fn main() -> Result<()> {
         ["address", seed, account, index] => {
             let fvk = vectors::account_key(&hex::decode(seed)?, account.parse()?)?.1;
             println!("{}", vectors::unified_address(&fvk, index.parse()?)?);
+        }
+        ["pq-address", seed, account] => {
+            let key = pq_vectors::public_key(&hex::decode(seed)?, account.parse()?)?;
+            println!("{}", pq_vectors::address(&key));
+        }
+        ["pq-public-key", seed, account] => {
+            let key = pq_vectors::public_key(&hex::decode(seed)?, account.parse()?)?;
+            println!("{}", hex::encode(key.as_bytes()));
         }
         ["check-viewing-key", key, seed, account] => {
             vectors::check_viewing_key(key, &hex::decode(seed)?, account.parse()?)?;

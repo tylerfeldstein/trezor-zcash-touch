@@ -5,11 +5,13 @@ package hw.trezor.messages.zcash;
 option java_package = "com.satoshilabs.trezor.lib.protobuf";
 option java_outer_classname = "TrezorMessageZcash";
 
-// Shielded Zcash (Orchard protocol, i.e. the Orchard and Ironwood pools). Transactions
-// with only transparent inputs and outputs are signed with SignTx.
+// Shielded Zcash (Orchard protocol, i.e. the Orchard and Ironwood pools), and post-quantum
+// transparent addresses (ZIP 273). Other transactions with only transparent inputs and
+// outputs are signed with SignTx.
 
 /**
- * Request: Ask device for a unified address with a single, shielded receiver
+ * Request: Ask device for a unified address with a single receiver, either shielded or
+ * post-quantum
  * @start
  * @next ZcashAddress
  * @next Failure
@@ -19,6 +21,7 @@ message ZcashGetAddress {
     optional uint32 address_index = 2 [default = 0];     // diversifier index
     optional string coin_name = 3 [default = 'Zcash'];   // Zcash or Zcash Testnet
     optional bool show_display = 4;                      // optionally show on display before sending the result
+    optional bool post_quantum = 5;                      // post-quantum receiver, address_index has to be 0
 }
 
 /**
@@ -27,6 +30,7 @@ message ZcashGetAddress {
  */
 message ZcashAddress {
     required string address = 1;
+    optional bytes pq_public_key = 2;                    // post-quantum addresses only, needed for spending
 }
 
 /**
@@ -50,7 +54,8 @@ message ZcashViewingKey {
 }
 
 /**
- * Request: Ask device to sign a v6 transaction with shielded inputs or outputs
+ * Request: Ask device to sign a v6 transaction with shielded inputs or outputs, or a v7
+ * transaction
  * @start
  * @next ZcashTxItemRequest
  * @next Failure
@@ -66,6 +71,9 @@ message ZcashSignShieldedTx {
     optional uint32 orchard_flags = 8 [default = 0];
     optional uint32 ironwood_count = 9 [default = 0];    // actions in the Ironwood pool
     optional uint32 ironwood_flags = 10 [default = 0];
+    optional uint32 version = 11 [default = 6];          // transaction version, 6 or 7
+    optional uint32 pq_inputs_count = 12 [default = 0];  // post-quantum inputs, v7 only
+    optional uint32 pq_outputs_count = 13 [default = 0]; // post-quantum outputs, v7 only
 }
 
 enum ZcashTxItemType {
@@ -73,6 +81,8 @@ enum ZcashTxItemType {
     OUTPUT = 1;    // answer with ZcashTransparentOutput
     ORCHARD = 2;   // answer with ZcashAction
     IRONWOOD = 3;  // answer with ZcashAction
+    PQ_INPUT = 4;  // answer with ZcashPqInput
+    PQ_OUTPUT = 5; // answer with ZcashPqOutput
 }
 
 /**
@@ -80,6 +90,8 @@ enum ZcashTxItemType {
  * @next ZcashTransparentInput
  * @next ZcashTransparentOutput
  * @next ZcashAction
+ * @next ZcashPqInput
+ * @next ZcashPqOutput
  */
 message ZcashTxItemRequest {
     required ZcashTxItemType type = 1;
@@ -110,9 +122,52 @@ message ZcashTransparentOutput {
 }
 
 /**
+ * Request: Input which spends an output of the post-quantum address of the same account
+ * @next ZcashTxItemRequest
+ * @next ZcashPqSignature
+ */
+message ZcashPqInput {
+    required bytes prev_hash = 1;                        // in the order in which it is displayed
+    required uint32 prev_index = 2;
+    required uint64 amount = 3;
+    optional uint32 sequence = 4 [default = 4294967295];
+}
+
+/**
+ * Request: Post-quantum output
+ * @next ZcashTxItemRequest
+ * @next ZcashPqSignature
+ * @next ZcashSignedShieldedTx
+ */
+message ZcashPqOutput {
+    required uint64 amount = 1;
+    required uint32 scheme = 2;                          // signature scheme, 1 for Bonsai
+    required bytes commitment = 3;                       // BLAKE2b-256 hash of the script
+    optional string address = 4;                         // unified address which the user entered
+}
+
+/**
+ * Response: Signature of a post-quantum input. They are too long to be sent together.
+ * @next ZcashPqSignatureAck
+ */
+message ZcashPqSignature {
+    required uint32 index = 1;
+    required bytes signature = 2;                        // 7812 bytes
+}
+
+/**
+ * Request: Ask for the other signatures
+ * @next ZcashPqSignature
+ * @next ZcashSignedShieldedTx
+ */
+message ZcashPqSignatureAck {
+}
+
+/**
  * Request: Shielded action, i.e. one spend and one output, together with the openings
  * which let the device verify what the action does
  * @next ZcashTxItemRequest
+ * @next ZcashPqSignature
  * @next ZcashSignedShieldedTx
  */
 message ZcashAction {
@@ -135,7 +190,7 @@ message ZcashAction {
 }
 
 /**
- * Response: Contains signatures of all inputs of the account
+ * Response: Contains signatures of all inputs of the account, except post-quantum ones
  * @end
  */
 message ZcashSignedShieldedTx {

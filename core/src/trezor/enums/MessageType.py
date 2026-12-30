@@ -297,6 +297,10 @@ if not utils.BITCOIN_ONLY:
     ZcashTransparentOutput = 9307
     ZcashAction = 9308
     ZcashSignedShieldedTx = 9309
+    ZcashPqInput = 9310
+    ZcashPqOutput = 9311
+    ZcashPqSignature = 9312
+    ZcashPqSignatureAck = 9313
     ExtAppLoad = 9200
     ExtAppLoaded = 9201
     ExtAppHeaderRequest = 9202

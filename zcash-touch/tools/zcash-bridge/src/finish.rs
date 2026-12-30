@@ -1,6 +1,7 @@
 use std::convert::Infallible;
 use std::sync::OnceLock;
 
+use ::transparent::bundle::pq::bonsai;
 use anyhow::{anyhow, ensure, Context, Result};
 use orchard::circuit::ProvingKey;
 use pczt::roles::prover::Prover;
@@ -66,6 +67,14 @@ pub fn finish(pczt: Pczt, signatures: &Value) -> Result<(String, Vec<u8>)> {
                 signer
                     .append_transparent_signature(index, signature)
                     .map_err(|e| anyhow!("input {index}: {e:?}"))?;
+                continue;
+            }
+            "PQ_INPUT" => {
+                let signature =
+                    bonsai::Signature::from_bytes(&signature).map_err(|e| anyhow!("{e:?}"))?;
+                signer
+                    .append_pq_signature(index, signature)
+                    .map_err(|e| anyhow!("post-quantum input {index}: {e:?}"))?;
                 continue;
             }
             "ORCHARD" => orchard::ValuePool::Orchard,

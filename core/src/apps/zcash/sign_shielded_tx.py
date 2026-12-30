@@ -1,5 +1,5 @@
 """
-Signing of v6 transactions with shielded inputs or outputs.
+Signing of v6 transactions with shielded inputs or outputs, and of v7 transactions.
 
 The host is not trusted. It sends every part of the transaction once, along with the
 secrets that open the commitments inside. The device checks that the actions do what the
@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 
     from trezor.messages import (
         ZcashAction,
+        ZcashPqInput,
+        ZcashPqOutput,
         ZcashSignedShieldedTx,
         ZcashSignShieldedTx,
         ZcashTransparentInput,
@@ -47,6 +49,12 @@ _MARGINAL_FEE = const(1_000)
 _MARGINAL_FEE_BEFORE_NU8 = const(5_000)
 _GRACE_ACTIONS = const(2)
 _HIGH_FEE_FACTOR = const(5)
+# Sizes in v7, where an action stands for 800 bytes of post-quantum inputs. Other inputs
+# count five times.
+_PQ_INPUT_SIZE = const(7_903)
+_P2PKH_INPUT_SIZE = const(151)
+_P2PKH_OUTPUT_SIZE = const(34)
+_PQ_OUTPUT_SIZE = const(42)
 
 
 class Payment:
@@ -68,30 +76,50 @@ class Payment:
 
 
 async def sign_shielded_tx(msg: ZcashSignShieldedTx) -> ZcashSignedShieldedTx:
+    import gc
+
     from .shielded import get_keychain
 
     _check_header(msg)
+    # What stays until the end is then stored next to each other. See advance().
+    gc.collect()
     with await get_keychain(msg.coin_name, msg.account) as keychain:
         with get_transparent_keychain(keychain) as transparent_keychain:
             signer = Signer(msg, keychain, transparent_keychain)
             await signer.load()
             await signer.confirm()
+            await signer.send_pq_signatures()
             return signer.sign()
 
 
 def _check_header(msg: ZcashSignShieldedTx) -> None:
     if msg.branch_id not in BRANCH_IDS:
         raise DataError("Unsupported consensus branch")
-    if msg.orchard_count + msg.ironwood_count == 0:
+    if msg.version == 7:
+        if msg.branch_id != _BRANCH_NU8:
+            raise DataError("Version 7 needs NU8")
+    elif msg.version != 6:
+        raise DataError("Unsupported transaction version")
+    elif msg.pq_inputs_count + msg.pq_outputs_count:
+        raise DataError("Post-quantum addresses need version 7")
+    elif msg.orchard_count + msg.ironwood_count == 0:
         raise DataError("No shielded actions")
-    if (
-        msg.inputs_count + msg.outputs_count + msg.orchard_count + msg.ironwood_count
-        > MAX_ITEMS
-    ):
+    if count_items(msg) > MAX_ITEMS:
         raise DataError("Transaction is too large")
     # The higher bits are reserved and have to be zero.
     if msg.orchard_flags > 0b011 or msg.ironwood_flags > 0b111:
         raise DataError("Invalid flags")
+
+
+def count_items(tx: ZcashSignShieldedTx) -> int:
+    return (
+        tx.inputs_count
+        + tx.pq_inputs_count
+        + tx.outputs_count
+        + tx.pq_outputs_count
+        + tx.orchard_count
+        + tx.ironwood_count
+    )
 
 
 def get_transparent_keychain(keychain: ShieldedKeychain) -> Keychain:
@@ -117,19 +145,26 @@ class Signer:
     ) -> None:
         from trezor.ui.layouts.progress import progress
 
-        from .shielded_hasher import ShieldedTxHasher
-
         self.tx = tx
         self.keychain = keychain
         self.transparent_keychain = transparent_keychain
         self.coin: CoinInfo = keychain.coin
         self.fvk = keychain.full_viewing_key(tx.account)
-        self.hasher = ShieldedTxHasher(
-            tx.branch_id, tx.expiry, tx.orchard_flags, tx.ironwood_flags
-        )
+        header = (tx.branch_id, tx.expiry, tx.orchard_flags, tx.ironwood_flags)
+        if tx.version == 7:
+            from .v7_hasher import V7TxHasher
+
+            self.hasher = V7TxHasher(*header, tx.pq_inputs_count, tx.pq_outputs_count)
+        else:
+            from .shielded_hasher import ShieldedTxHasher
+
+            self.hasher = ShieldedTxHasher(*header)
 
         self.payments: list[Payment] = []
         self.inputs: list[ZcashTransparentInput] = []
+        self.pq_inputs: list[ZcashPqInput] = []
+        # what our post-quantum outputs contain
+        self.pq_commitment = b""
         # (type, index, alpha, rk) of the notes to be spent
         self.spends: list[tuple[ZcashTxItemType, int, AnyBytes, bytes]] = []
         self.total_in = 0
@@ -139,9 +174,7 @@ class Signer:
         self.cross_address: set[ZcashTxItemType] = set()
 
         self.progress = progress("Checking transaction...")
-        self.steps = (
-            tx.inputs_count + tx.outputs_count + tx.orchard_count + tx.ironwood_count
-        )
+        self.steps = count_items(tx)
         self.step = 0
 
     def advance(self) -> None:
@@ -158,6 +191,8 @@ class Signer:
         """Verify all parts of the transaction, and collect what is to be confirmed."""
         from trezor.messages import (
             ZcashAction,
+            ZcashPqInput,
+            ZcashPqOutput,
             ZcashTransparentInput,
             ZcashTransparentOutput,
             ZcashTxItemRequest,
@@ -166,13 +201,25 @@ class Signer:
 
         tx = self.tx
         self.progress.report(0)
+        if tx.pq_inputs_count + tx.pq_outputs_count:
+            from .post_quantum import commitment
+
+            self.pq_commitment = commitment(self.keychain.pq_public_key(tx.account))
         for index in range(tx.inputs_count):
             request = ZcashTxItemRequest(type=ZcashTxItemType.INPUT, index=index)
             self.add_input(await call(request, ZcashTransparentInput))
             self.advance()
+        for index in range(tx.pq_inputs_count):
+            request = ZcashTxItemRequest(type=ZcashTxItemType.PQ_INPUT, index=index)
+            self.add_pq_input(await call(request, ZcashPqInput))
+            self.advance()
         for index in range(tx.outputs_count):
             request = ZcashTxItemRequest(type=ZcashTxItemType.OUTPUT, index=index)
             self.add_output(await call(request, ZcashTransparentOutput))
+            self.advance()
+        for index in range(tx.pq_outputs_count):
+            request = ZcashTxItemRequest(type=ZcashTxItemType.PQ_OUTPUT, index=index)
+            self.add_pq_output(await call(request, ZcashPqOutput))
             self.advance()
         for item_type, count in (
             (ZcashTxItemType.ORCHARD, tx.orchard_count),
@@ -197,7 +244,7 @@ class Signer:
             if item_type in self.cross_address and not flags & _FLAG_CROSS_ADDRESS:
                 raise DataError("Pool does not accept payments")
 
-        if not self.inputs and not self.spends:
+        if not self.inputs and not self.pq_inputs and not self.spends:
             raise DataError("No input belongs to this account")
         if self.total_in > _MAX_MONEY or self.total_out > self.total_in:
             raise DataError("Outputs exceed inputs")
@@ -237,7 +284,7 @@ class Signer:
         is_own: bool = False,
     ) -> None:
         self.total_out += _check_amount(txo.amount)
-        self.hasher.transparent.add_output(txo, txo.script_pubkey)  # type: ignore [is not assignable to parameter]
+        self.hasher.add_output(txo, txo.script_pubkey)
         self.payments.append(
             Payment(
                 address or transparent_address(txo.script_pubkey, self.coin),
@@ -246,10 +293,68 @@ class Signer:
             )
         )
 
+    def add_pq_input(self, txi: ZcashPqInput) -> None:
+        from .v7_hasher import V7TxHasher
+
+        assert isinstance(self.hasher, V7TxHasher)
+        if len(txi.prev_hash) != 32:
+            raise DataError("Invalid previous transaction")
+
+        # The signature commits to the amounts and to our own address, so it is invalid
+        # if the output has another amount or belongs to someone else.
+        self.total_in += _check_amount(txi.amount)
+        self.hasher.add_pq_input(txi, self.pq_commitment)
+        self.pq_inputs.append(txi)
+
+    def add_pq_output(self, txo: ZcashPqOutput) -> None:
+        from .post_quantum import (
+            COMMITMENT_LENGTH,
+            SCHEME_BONSAI,
+            encode_address,
+            receiver,
+        )
+        from .unified_addresses import Typecode
+        from .v7_hasher import V7TxHasher
+
+        assert isinstance(self.hasher, V7TxHasher)
+        commitment = txo.commitment
+        if txo.scheme != SCHEME_BONSAI or len(commitment) != COMMITMENT_LENGTH:
+            raise DataError("Unsupported post-quantum output")
+
+        amount = _check_amount(txo.amount)
+        self.total_out += amount
+        self.hasher.add_pq_output(amount, commitment)
+
+        is_own = commitment == self.pq_commitment
+        if is_own and self.pq_inputs:
+            # ZIP 333: change goes back to the address from which the coins came
+            self.total_change += amount
+            return
+
+        address = txo.address
+        if address is None:
+            address = encode_address(commitment, self.coin)
+        else:
+            _check_unified_address(
+                address, Typecode.PQ, receiver(commitment), self.coin, self.tx.expiry
+            )
+        self.payments.append(
+            Payment(
+                address,
+                amount,
+                (
+                    "Post-quantum address of this wallet"
+                    if is_own
+                    else "Post-quantum address"
+                ),
+            )
+        )
+
     def add_action(
         self, item_type: ZcashTxItemType, index: int, action: ZcashAction
     ) -> None:
         from .shielded import encode_receiver
+        from .unified_addresses import Typecode
 
         ironwood = item_type == ZcashTxItemType.IRONWOOD
         memo = action.memo
@@ -310,7 +415,13 @@ class Signer:
 
         if action.address is not None:
             address = action.address
-            _check_unified_address(address, action.recipient, self.coin)
+            _check_unified_address(
+                address,
+                Typecode.ORCHARD,
+                action.recipient,
+                self.coin,
+                self.tx.expiry,
+            )
         else:
             address = encode_receiver(action.recipient, self.coin)
         is_own = owner == trezorzcash.EXTERNAL
@@ -325,6 +436,8 @@ class Signer:
         )
 
     async def confirm(self) -> None:
+        import gc
+
         from trezor import TR, workflow
         from trezor.ui.layouts import confirm_output, confirm_total, show_warning
 
@@ -343,14 +456,11 @@ class Signer:
                     "The app hid this payment from your history. You will not see it "
                     "after restoring the wallet.",
                 )
+            gc.collect()
 
         fee = self.total_in - self.total_out
         tx = self.tx
-        actions = (
-            max(tx.inputs_count, tx.outputs_count)
-            + tx.orchard_count
-            + tx.ironwood_count
-        )
+        actions = _transparent_actions(tx) + tx.orchard_count + tx.ironwood_count
         marginal_fee = (
             _MARGINAL_FEE if tx.branch_id == _BRANCH_NU8 else _MARGINAL_FEE_BEFORE_NU8
         )
@@ -380,6 +490,33 @@ class Signer:
 
         return f"{format_amount(amount, self.coin.decimals)} {self.coin.coin_shortcut}"
 
+    async def send_pq_signatures(self) -> None:
+        """Each fills most of a message, so they are sent one by one."""
+        if not self.pq_inputs:
+            return
+
+        from trezor import TR
+        from trezor.messages import ZcashPqSignature, ZcashPqSignatureAck
+        from trezor.ui.layouts.progress import progress
+        from trezor.wire.context import call
+
+        from .v7_hasher import V7TxHasher
+
+        assert isinstance(self.hasher, V7TxHasher)
+        self.progress = progress(TR.progress__signing_transaction)
+        self.progress.report(0)
+        self.step = 0
+        self.steps = len(self.pq_inputs)
+
+        for index, txi in enumerate(self.pq_inputs):
+            digest = self.hasher.pq_input_digest(index, txi, self.pq_commitment)
+            signature = self.keychain.pq_sign(self.tx.account, digest)
+            self.advance()
+            await call(
+                ZcashPqSignature(index=index, signature=signature), ZcashPqSignatureAck
+            )
+            del signature
+
     def sign(self) -> ZcashSignedShieldedTx:
         from trezor import TR
         from trezor.messages import ZcashSignature, ZcashSignedShieldedTx
@@ -394,7 +531,7 @@ class Signer:
 
         signatures: list[ZcashSignature] = []
         for index, txi in enumerate(self.inputs):
-            digest = self.hasher.input_digest(txi, self.script_pubkey(txi))
+            digest = self.hasher.input_digest(index, txi, self.script_pubkey(txi))
             node = self.transparent_keychain.derive(txi.address_n)
             signatures.append(
                 ZcashSignature(
@@ -405,8 +542,9 @@ class Signer:
             )
             self.advance()
 
-        digest = self.hasher.shielded_digest()
         for item_type, index, alpha, rk in self.spends:
+            ironwood = item_type == ZcashTxItemType.IRONWOOD
+            digest = self.hasher.action_digest(ironwood, index)
             signature = self.keychain.sign(self.tx.account, alpha, rk, digest)
             signatures.append(
                 ZcashSignature(type=item_type, index=index, signature=signature)
@@ -434,12 +572,32 @@ def transparent_address(script_pubkey: AnyBytes, coin: CoinInfo) -> str:
     raise DataError("Unsupported output script")
 
 
-def _check_unified_address(address: str, recipient: AnyBytes, coin: CoinInfo) -> None:
+def _transparent_actions(tx: ZcashSignShieldedTx) -> int:
+    """How much the transparent part counts for the fee (ZIP 317)."""
+    if tx.version == 6:
+        return max(tx.inputs_count, tx.outputs_count)
+    inputs = (
+        5 * _P2PKH_INPUT_SIZE * tx.inputs_count + _PQ_INPUT_SIZE * tx.pq_inputs_count
+    )
+    outputs = (
+        _P2PKH_OUTPUT_SIZE * tx.outputs_count + _PQ_OUTPUT_SIZE * tx.pq_outputs_count
+    )
+    return max((inputs + 799) // 800, (outputs + 33) // 34)
+
+
+def _check_unified_address(
+    address: str, typecode: int, recipient: AnyBytes, coin: CoinInfo, expiry: int
+) -> None:
     """Check that the address entered by the user is the one that gets paid."""
     from .unified_addresses import Typecode, decode
 
-    if decode(address, coin).get(Typecode.ORCHARD) != recipient:
+    items = decode(address, coin)
+    if items.get(typecode) != recipient:
         raise DataError("Address does not match the output")
+    if Typecode.EXPIRY_HEIGHT in items:
+        limit = int.from_bytes(items[Typecode.EXPIRY_HEIGHT], "little")
+        if not 0 < expiry <= limit:
+            raise DataError("Address expires before the transaction")
 
 
 def _is_memo_empty(memo: AnyBytes) -> bool:

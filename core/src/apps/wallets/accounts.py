@@ -99,7 +99,7 @@ def for_coin(name: str) -> list[Account]:
     if name == "Tron":
         return [_tron()]
     if name == "Zcash" and utils.USE_ZCASH_SHIELDED:
-        return [_ShieldedZcash()] + _bitcoinlike(name)
+        return [_ShieldedZcash(), _PostQuantumZcash()] + _bitcoinlike(name)
     return _bitcoinlike(_COININFO_NAMES.get(name, name))
 
 
@@ -178,6 +178,7 @@ class _ShieldedZcash(Account):
 
     def __init__(self) -> None:
         self.name = "Shielded"
+        self.kind = "shielded"
         # Bech32m is not case-sensitive, but some wallets reject uppercase addresses.
         self.case_sensitive = True
         self.fresh_addresses = True
@@ -197,13 +198,13 @@ class _ShieldedZcash(Account):
         if not shielded.is_seed_supported(seed):
             await show_error_and_raise(
                 "zcash_seed",
-                "This wallet's 20-word backup is too short for shielded Zcash. Use a "
+                f"This wallet's 20-word backup is too short for {self.kind} Zcash. Use a "
                 "wallet with a 24-word or 33-word backup.",
                 "Not available",
                 "Close",
             )
         if not self.warned and shielded.is_backup_weak():
-            await shielded.warn_if_backup_weak()
+            await shielded.warn_if_backup_weak(self.kind)
             self.warned = True
 
     def describe_path(self, path: list[int]) -> str:
@@ -216,6 +217,28 @@ class _ShieldedZcash(Account):
 
     def address(self, keychain: ShieldedKeychain, path: list[int]) -> str:
         return keychain.unified_address(path[2] & ~HARDENED, path[3])
+
+
+class _PostQuantumZcash(_ShieldedZcash):
+    """Unified address with a single, post-quantum receiver. It is public."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.name = "Post-quantum"
+        self.kind = "post-quantum"
+        # ZIP 333 allows only one for each account.
+        self.fresh_addresses = False
+
+    def path(self, account: int, index: int) -> list[int]:
+        from apps.zcash import shielded
+
+        return shielded.pq_account_path(shielded.by_name("Zcash"), account)
+
+    def describe_path(self, path: list[int]) -> str:
+        return Account.describe_path(self, path)
+
+    def address(self, keychain: ShieldedKeychain, path: list[int]) -> str:
+        return keychain.pq_address(path[2] & ~HARDENED)
 
 
 def _ethereum() -> Account:

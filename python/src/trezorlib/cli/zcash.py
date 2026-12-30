@@ -32,7 +32,7 @@ COINS = click.Choice(["Zcash", "Zcash Testnet"])
 
 @click.group(name="zcash")
 def cli() -> None:
-    """Shielded Zcash commands."""
+    """Shielded and post-quantum Zcash commands."""
 
 
 @cli.command()
@@ -51,6 +51,26 @@ def get_address(
 @cli.command()
 @click.option("-a", "--account", type=int, default=0, help="Account number, from 0")
 @click.option("-c", "--coin", type=COINS, default="Zcash")
+@click.option("-d", "--show-display", is_flag=True)
+@with_session
+def get_pq_address(
+    session: Session, account: int, coin: str, show_display: bool
+) -> dict[str, str]:
+    """Get the post-quantum address, and the public key needed for spending.
+
+    Payments to it are public, like those to other transparent addresses.
+    """
+    response = zcash.get_pq_address(session, account, coin, show_display)
+    assert response.pq_public_key is not None
+    return {
+        "address": response.address,
+        "public_key": response.pq_public_key.hex(),
+    }
+
+
+@cli.command()
+@click.option("-a", "--account", type=int, default=0, help="Account number, from 0")
+@click.option("-c", "--coin", type=COINS, default="Zcash")
 @with_session
 def get_viewing_key(session: Session, account: int, coin: str) -> str:
     """Get the viewing key of a shielded account.
@@ -64,7 +84,7 @@ def get_viewing_key(session: Session, account: int, coin: str) -> str:
 @click.argument("tx", type=click.File("r"))
 @with_session
 def sign_tx(session: Session, tx: t.TextIO) -> str:
-    """Sign a shielded transaction.
+    """Sign a shielded or post-quantum transaction.
 
     TX is the JSON file made by `zcash-bridge export`. Save the output to a file, and
     pass it to `zcash-bridge finish`.

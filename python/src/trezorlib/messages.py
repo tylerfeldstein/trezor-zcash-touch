@@ -536,6 +536,8 @@ class ZcashTxItemType(IntEnum):
     OUTPUT = 1
     ORCHARD = 2
     IRONWOOD = 3
+    PQ_INPUT = 4
+    PQ_OUTPUT = 5
 
 
 class MessageType(IntEnum):
@@ -823,6 +825,10 @@ class MessageType(IntEnum):
     ZcashTransparentOutput = 9307
     ZcashAction = 9308
     ZcashSignedShieldedTx = 9309
+    ZcashPqInput = 9310
+    ZcashPqOutput = 9311
+    ZcashPqSignature = 9312
+    ZcashPqSignatureAck = 9313
     BenchmarkListNames = 9100
     BenchmarkNames = 9101
     BenchmarkRun = 9102
@@ -9180,6 +9186,7 @@ class ZcashGetAddress(protobuf.MessageType):
         2: protobuf.Field("address_index", "uint32", repeated=False, required=False, default=0),
         3: protobuf.Field("coin_name", "string", repeated=False, required=False, default='Zcash'),
         4: protobuf.Field("show_display", "bool", repeated=False, required=False, default=None),
+        5: protobuf.Field("post_quantum", "bool", repeated=False, required=False, default=None),
     }
 
     def __init__(
@@ -9189,25 +9196,30 @@ class ZcashGetAddress(protobuf.MessageType):
         address_index: int | None = 0,
         coin_name: str | None = 'Zcash',
         show_display: bool | None = None,
+        post_quantum: bool | None = None,
     ) -> None:
         self.account = account
         self.address_index = address_index
         self.coin_name = coin_name
         self.show_display = show_display
+        self.post_quantum = post_quantum
 
 
 class ZcashAddress(protobuf.MessageType):
     MESSAGE_WIRE_TYPE = 9301
     FIELDS = {
         1: protobuf.Field("address", "string", repeated=False, required=True),
+        2: protobuf.Field("pq_public_key", "bytes", repeated=False, required=False, default=None),
     }
 
     def __init__(
         self,
         *,
         address: str,
+        pq_public_key: bytes | None = None,
     ) -> None:
         self.address = address
+        self.pq_public_key = pq_public_key
 
 
 class ZcashGetViewingKey(protobuf.MessageType):
@@ -9254,6 +9266,9 @@ class ZcashSignShieldedTx(protobuf.MessageType):
         8: protobuf.Field("orchard_flags", "uint32", repeated=False, required=False, default=0),
         9: protobuf.Field("ironwood_count", "uint32", repeated=False, required=False, default=0),
         10: protobuf.Field("ironwood_flags", "uint32", repeated=False, required=False, default=0),
+        11: protobuf.Field("version", "uint32", repeated=False, required=False, default=6),
+        12: protobuf.Field("pq_inputs_count", "uint32", repeated=False, required=False, default=0),
+        13: protobuf.Field("pq_outputs_count", "uint32", repeated=False, required=False, default=0),
     }
 
     def __init__(
@@ -9269,6 +9284,9 @@ class ZcashSignShieldedTx(protobuf.MessageType):
         orchard_flags: int | None = 0,
         ironwood_count: int | None = 0,
         ironwood_flags: int | None = 0,
+        version: int | None = 6,
+        pq_inputs_count: int | None = 0,
+        pq_outputs_count: int | None = 0,
     ) -> None:
         self.account = account
         self.branch_id = branch_id
@@ -9280,6 +9298,9 @@ class ZcashSignShieldedTx(protobuf.MessageType):
         self.orchard_flags = orchard_flags
         self.ironwood_count = ironwood_count
         self.ironwood_flags = ironwood_flags
+        self.version = version
+        self.pq_inputs_count = pq_inputs_count
+        self.pq_outputs_count = pq_outputs_count
 
 
 class ZcashTxItemRequest(protobuf.MessageType):
@@ -9340,6 +9361,73 @@ class ZcashTransparentOutput(protobuf.MessageType):
     ) -> None:
         self.amount = amount
         self.script_pubkey = script_pubkey
+
+
+class ZcashPqInput(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9310
+    FIELDS = {
+        1: protobuf.Field("prev_hash", "bytes", repeated=False, required=True),
+        2: protobuf.Field("prev_index", "uint32", repeated=False, required=True),
+        3: protobuf.Field("amount", "uint64", repeated=False, required=True),
+        4: protobuf.Field("sequence", "uint32", repeated=False, required=False, default=4294967295),
+    }
+
+    def __init__(
+        self,
+        *,
+        prev_hash: bytes,
+        prev_index: int,
+        amount: int,
+        sequence: int | None = 4294967295,
+    ) -> None:
+        self.prev_hash = prev_hash
+        self.prev_index = prev_index
+        self.amount = amount
+        self.sequence = sequence
+
+
+class ZcashPqOutput(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9311
+    FIELDS = {
+        1: protobuf.Field("amount", "uint64", repeated=False, required=True),
+        2: protobuf.Field("scheme", "uint32", repeated=False, required=True),
+        3: protobuf.Field("commitment", "bytes", repeated=False, required=True),
+        4: protobuf.Field("address", "string", repeated=False, required=False, default=None),
+    }
+
+    def __init__(
+        self,
+        *,
+        amount: int,
+        scheme: int,
+        commitment: bytes,
+        address: str | None = None,
+    ) -> None:
+        self.amount = amount
+        self.scheme = scheme
+        self.commitment = commitment
+        self.address = address
+
+
+class ZcashPqSignature(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9312
+    FIELDS = {
+        1: protobuf.Field("index", "uint32", repeated=False, required=True),
+        2: protobuf.Field("signature", "bytes", repeated=False, required=True),
+    }
+
+    def __init__(
+        self,
+        *,
+        index: int,
+        signature: bytes,
+    ) -> None:
+        self.index = index
+        self.signature = signature
+
+
+class ZcashPqSignatureAck(protobuf.MessageType):
+    MESSAGE_WIRE_TYPE = 9313
 
 
 class ZcashAction(protobuf.MessageType):

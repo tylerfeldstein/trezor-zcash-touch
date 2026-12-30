@@ -419,6 +419,10 @@ enum MessageType {
     MessageType_ZcashTransparentOutput = 9307 [(wire_in) = true];
     MessageType_ZcashAction = 9308 [(wire_in) = true];
     MessageType_ZcashSignedShieldedTx = 9309 [(wire_out) = true];
+    MessageType_ZcashPqInput = 9310 [(wire_in) = true];
+    MessageType_ZcashPqOutput = 9311 [(wire_in) = true];
+    MessageType_ZcashPqSignature = 9312 [(wire_out) = true];
+    MessageType_ZcashPqSignatureAck = 9313 [(wire_in) = true];
 
     // Benchmark
     MessageType_BenchmarkListNames = 9100 [(bitcoin_only) = true];

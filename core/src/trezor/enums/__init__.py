@@ -473,6 +473,8 @@ if TYPE_CHECKING:
         OUTPUT = 1
         ORCHARD = 2
         IRONWOOD = 3
+        PQ_INPUT = 4
+        PQ_OUTPUT = 5
 
     class MessageType(IntEnum):
         Initialize = 0
@@ -759,6 +761,10 @@ if TYPE_CHECKING:
         ZcashTransparentOutput = 9307
         ZcashAction = 9308
         ZcashSignedShieldedTx = 9309
+        ZcashPqInput = 9310
+        ZcashPqOutput = 9311
+        ZcashPqSignature = 9312
+        ZcashPqSignatureAck = 9313
         BenchmarkListNames = 9100
         BenchmarkNames = 9101
         BenchmarkRun = 9102

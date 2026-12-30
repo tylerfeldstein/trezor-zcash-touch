@@ -32,11 +32,11 @@ use zcash_protocol::value::Zatoshis;
 use zip32::{AccountId, ChildIndex};
 
 /// The builder is generic over the errors of the fee rule.
-type Fee = Infallible;
+pub type Fee = Infallible;
 
 const NU6_3_HEIGHT: u32 = 3_430_000;
 const NU7_HEIGHT: u32 = 3_550_000;
-const NU8_HEIGHT: u32 = 3_730_000;
+pub const NU8_HEIGHT: u32 = 3_730_000;
 
 pub fn account_key(seed: &[u8], account: u32) -> Result<(SpendingKey, FullViewingKey)> {
     let sk = SpendingKey::from_zip32_seed(seed, 133, AccountId::try_from(account)?)
@@ -67,14 +67,14 @@ pub fn check_viewing_key(encoded: &str, seed: &[u8], account: u32) -> Result<()>
     Ok(())
 }
 
-struct Setup {
-    seed: Vec<u8>,
-    fvk: FullViewingKey,
-    foreign: Address,
+pub struct Setup {
+    pub seed: Vec<u8>,
+    pub fvk: FullViewingKey,
+    pub foreign: Address,
 }
 
 /// A note received earlier. It is the only leaf of the commitment tree.
-fn received(address: Address, value: u64, version: NoteVersion) -> (Note, MerklePath) {
+pub fn received(address: Address, value: u64, version: NoteVersion) -> (Note, MerklePath) {
     let rho = Rho::from_bytes(&[1; 32]).unwrap();
     let rseed = (0u8..=255)
         .find_map(|b| RandomSeed::from_bytes([b; 32], &rho).into_option())
@@ -84,7 +84,7 @@ fn received(address: Address, value: u64, version: NoteVersion) -> (Note, Merkle
     (note, MerklePath::from_parts(0, [zero; 32]))
 }
 
-fn zat(value: u64) -> Zatoshis {
+pub fn zat(value: u64) -> Zatoshis {
     Zatoshis::from_u64(value).unwrap()
 }
 
@@ -97,7 +97,7 @@ fn memo(text: &str) -> MemoBytes {
     MemoBytes::from_bytes(text.as_bytes()).unwrap()
 }
 
-fn builder(
+pub fn builder(
     height: u32,
     orchard: Option<&(Note, MerklePath)>,
     ironwood: Option<&(Note, MerklePath)>,
@@ -116,7 +116,7 @@ fn builder(
     )
 }
 
-fn finalize(builder: Builder<zcash_protocol::consensus::MainNetwork, ()>) -> Result<Pczt> {
+pub fn finalize(builder: Builder<zcash_protocol::consensus::MainNetwork, ()>) -> Result<Pczt> {
     let PcztResult { pczt_parts, .. } = builder
         .build_for_pczt(UnwrapErr(SysRng), &zip317::FeeRule::standard())
         .map_err(|e| anyhow!("{e:?}"))?;
@@ -253,7 +253,7 @@ fn shield(setup: &Setup, mixed: bool) -> Result<Pczt> {
 }
 
 /// First public address of the account, and what a wallet knows about it.
-fn own_public_address(
+pub fn own_public_address(
     setup: &Setup,
     scope: TransparentKeyScope,
 ) -> Result<(secp256k1::PublicKey, TransparentAddress, Bip32Derivation)> {
@@ -440,6 +440,22 @@ pub fn write(dir: &str, seed: &[u8]) -> Result<()> {
         let bytes = pczt.clone().serialize().map_err(|e| anyhow!("{e:?}"))?;
         fs::write(path.with_extension("pczt"), bytes)?;
         write_vizor(name, pczt)?;
+        println!("{name}");
+    }
+    for (name, pczt) in crate::pq_vectors::all(&setup)? {
+        let path = Path::new(dir).join(name);
+        let mut tx = crate::export::export(pczt.clone(), 0)?;
+        if name == "pq_send" {
+            tx["addresses"] = crate::pq_vectors::other_addresses(&setup)?;
+        }
+        tx["pq_signature_hashes"] =
+            serde_json::json!(crate::pq_vectors::signature_hashes(&pczt, seed)?);
+        fs::write(
+            path.with_extension("json"),
+            serde_json::to_string_pretty(&tx)?,
+        )?;
+        let bytes = pczt.serialize().map_err(|e| anyhow!("{e:?}"))?;
+        fs::write(path.with_extension("pczt"), bytes)?;
         println!("{name}");
     }
     Ok(())

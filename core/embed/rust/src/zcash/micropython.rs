@@ -124,6 +124,31 @@ extern "C" fn zcash_sign(n_args: usize, args: *const Obj) -> Obj {
     unsafe { util::try_with_args_and_kwargs(n_args, args, &Map::EMPTY, block) }
 }
 
+extern "C" fn zcash_pq_public_key(seed: Obj, coin_type: Obj, account: Obj) -> Obj {
+    let block = || {
+        // SAFETY: the reference is discarded at the end of this block.
+        let seed = unsafe { get_buffer(seed)? };
+        let (coin_type, account) = (coin_type.try_into()?, account.try_into()?);
+        let public_key = with_alloc(|| super::pq_public_key(seed, coin_type, account))?;
+        public_key.as_slice().try_into()
+    };
+    unsafe { util::try_or_raise(block) }
+}
+
+extern "C" fn zcash_pq_sign(n_args: usize, args: *const Obj) -> Obj {
+    let block = |args: &[Obj], _kwargs: &Map| {
+        // SAFETY: references are discarded at the end of this block.
+        let (seed, public_key, sighash) =
+            unsafe { (get_buffer(args[0])?, array(args[3])?, array(args[4])?) };
+        let (coin_type, account) = (args[1].try_into()?, args[2].try_into()?);
+        with_alloc(|| {
+            let signature = super::pq_sign(seed, coin_type, account, public_key, sighash)?;
+            signature.as_slice().try_into()
+        })
+    };
+    unsafe { util::try_with_args_and_kwargs(n_args, args, &Map::EMPTY, block) }
+}
+
 const FOREIGN: u16 = 0;
 const EXTERNAL: u16 = 1;
 const INTERNAL: u16 = 2;
@@ -193,4 +218,24 @@ pub static mp_module_trezorzcash: Module = obj_module! {
     ///     not the key of this account randomized by `alpha`.
     ///     """
     Qstr::MP_QSTR_sign => obj_fn_var!(6, 6, zcash_sign).as_obj(),
+
+    /// def pq_public_key(seed: AnyBytes, coin_type: int, account: int) -> bytes:
+    ///     """
+    ///     Post-quantum public key (40 bytes) of the account. ZIP 333 allows only
+    ///     one: the external key with index 0.
+    ///     """
+    Qstr::MP_QSTR_pq_public_key => obj_fn_3!(zcash_pq_public_key).as_obj(),
+
+    /// def pq_sign(
+    ///     seed: AnyBytes,
+    ///     coin_type: int,
+    ///     account: int,
+    ///     public_key: AnyBytes,
+    ///     sighash: AnyBytes,
+    /// ) -> bytes:
+    ///     """
+    ///     Post-quantum signature (7812 bytes). Raise ValueError if `public_key`
+    ///     is not the key of this account.
+    ///     """
+    Qstr::MP_QSTR_pq_sign => obj_fn_var!(5, 5, zcash_pq_sign).as_obj(),
 };

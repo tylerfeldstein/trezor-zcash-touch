@@ -23,6 +23,16 @@ PREFIXES = {
     "Zcash": "u",
     "Zcash Testnet": "utest",
 }
+# Revision 2 has one prefix for addresses with transparent receivers, and one for those
+# with only shielded ones.
+PREFIXES_TRANSPARENT = {
+    "Zcash": "tu",
+    "Zcash Testnet": "tutest",
+}
+_PREFIXES_SHIELDED = {
+    "Zcash": "zu",
+    "Zcash Testnet": "zutest",
+}
 
 
 class Typecode(IntEnum):
@@ -30,6 +40,8 @@ class Typecode(IntEnum):
     P2SH = 0x01
     SAPLING = 0x02
     ORCHARD = 0x03
+    PQ = 0x04  # scheme and commitment of a post-quantum output (ZIP 273)
+    EXPIRY_HEIGHT = 0xE0
 
 
 # Byte length of a receiver.
@@ -39,6 +51,8 @@ RECEIVER_LENGTHS: dict[int, int] = {
     Typecode.P2SH: 20,
     Typecode.SAPLING: 43,
     Typecode.ORCHARD: 43,
+    Typecode.PQ: 33,
+    Typecode.EXPIRY_HEIGHT: 4,
 }
 
 
@@ -105,7 +119,12 @@ def decode(addr_str: str, coin: CoinInfo) -> dict[int, bytes]:
     assert hrp is not None  # to satisfy typecheckers
     assert data is not None  # to satisfy typecheckers
     assert encoding is not None  # to satisfy typecheckers
-    if hrp != PREFIXES[coin.coin_name]:
+    coin_name = coin.coin_name
+    if hrp not in (
+        PREFIXES[coin_name],
+        PREFIXES_TRANSPARENT[coin_name],
+        _PREFIXES_SHIELDED[coin_name],
+    ):
         raise DataError("Unexpected address prefix.")
     if encoding != Encoding.BECH32M:
         raise DataError("Bech32m encoding required.")
@@ -149,6 +168,15 @@ def decode(addr_str: str, coin: CoinInfo) -> dict[int, bytes]:
 
         receivers[typecode] = r.read(length)
 
+    if hrp != PREFIXES[coin_name]:
+        _check_revision_2(receivers, hrp == _PREFIXES_SHIELDED[coin_name])
+        return receivers
+
+    if any(0xE0 <= typecode <= 0xFC for typecode in receivers):
+        raise DataError("Invalid address")
+    # Not a receiver in the first revision, so it is ignored like all unknown items.
+    receivers.pop(Typecode.PQ, None)
+
     if Typecode.P2PKH in receivers and Typecode.P2SH in receivers:
         raise DataError("Multiple transparent receivers")
 
@@ -158,3 +186,23 @@ def decode(addr_str: str, coin: CoinInfo) -> dict[int, bytes]:
             raise DataError("Only transparent receiver")
 
     return receivers
+
+
+def _check_revision_2(receivers: dict[int, bytes], shielded_only: bool) -> None:
+    from trezor.wire import DataError
+
+    has_transparent = Typecode.P2PKH in receivers or Typecode.P2SH in receivers
+    has_pq = Typecode.PQ in receivers
+    if not any(typecode < 0xC0 or typecode > 0xFC for typecode in receivers):
+        raise DataError("Address without a receiver")
+    if Typecode.P2PKH in receivers and Typecode.P2SH in receivers:
+        raise DataError("Multiple transparent receivers")
+    if shielded_only and (has_transparent or has_pq):
+        raise DataError("Unexpected transparent receiver")
+    if has_pq and (has_transparent or Typecode.SAPLING in receivers):
+        raise DataError("Unexpected receiver next to a post-quantum one")
+    for typecode in receivers:
+        # Conditions of the recipient, which must not be ignored. The device has no
+        # clock, so it cannot check the expiry time (0xE1) either.
+        if 0xE0 <= typecode <= 0xFC and typecode != Typecode.EXPIRY_HEIGHT:
+            raise DataError("Address with unsupported conditions")

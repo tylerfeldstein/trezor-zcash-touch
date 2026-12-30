@@ -7253,6 +7253,7 @@ if TYPE_CHECKING:
         address_index: "int"
         coin_name: "str"
         show_display: "bool | None"
+        post_quantum: "bool | None"
 
         def __init__(
             self,
@@ -7261,6 +7262,7 @@ if TYPE_CHECKING:
             address_index: "int | None" = None,
             coin_name: "str | None" = None,
             show_display: "bool | None" = None,
+            post_quantum: "bool | None" = None,
         ) -> None:
             pass
 
@@ -7270,11 +7272,13 @@ if TYPE_CHECKING:
 
     class ZcashAddress(protobuf.MessageType):
         address: "str"
+        pq_public_key: "AnyBytes | None"
 
         def __init__(
             self,
             *,
             address: "str",
+            pq_public_key: "AnyBytes | None" = None,
         ) -> None:
             pass
 
@@ -7323,6 +7327,9 @@ if TYPE_CHECKING:
         orchard_flags: "int"
         ironwood_count: "int"
         ironwood_flags: "int"
+        version: "int"
+        pq_inputs_count: "int"
+        pq_outputs_count: "int"
 
         def __init__(
             self,
@@ -7337,6 +7344,9 @@ if TYPE_CHECKING:
             orchard_flags: "int | None" = None,
             ironwood_count: "int | None" = None,
             ironwood_flags: "int | None" = None,
+            version: "int | None" = None,
+            pq_inputs_count: "int | None" = None,
+            pq_outputs_count: "int | None" = None,
         ) -> None:
             pass
 
@@ -7396,6 +7406,68 @@ if TYPE_CHECKING:
 
         @classmethod
         def is_type_of(cls, msg: Any) -> TypeGuard["ZcashTransparentOutput"]:
+            return isinstance(msg, cls)
+
+    class ZcashPqInput(protobuf.MessageType):
+        prev_hash: "AnyBytes"
+        prev_index: "int"
+        amount: "int"
+        sequence: "int"
+
+        def __init__(
+            self,
+            *,
+            prev_hash: "AnyBytes",
+            prev_index: "int",
+            amount: "int",
+            sequence: "int | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashPqInput"]:
+            return isinstance(msg, cls)
+
+    class ZcashPqOutput(protobuf.MessageType):
+        amount: "int"
+        scheme: "int"
+        commitment: "AnyBytes"
+        address: "str | None"
+
+        def __init__(
+            self,
+            *,
+            amount: "int",
+            scheme: "int",
+            commitment: "AnyBytes",
+            address: "str | None" = None,
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashPqOutput"]:
+            return isinstance(msg, cls)
+
+    class ZcashPqSignature(protobuf.MessageType):
+        index: "int"
+        signature: "AnyBytes"
+
+        def __init__(
+            self,
+            *,
+            index: "int",
+            signature: "AnyBytes",
+        ) -> None:
+            pass
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashPqSignature"]:
+            return isinstance(msg, cls)
+
+    class ZcashPqSignatureAck(protobuf.MessageType):
+
+        @classmethod
+        def is_type_of(cls, msg: Any) -> TypeGuard["ZcashPqSignatureAck"]:
             return isinstance(msg, cls)
 
     class ZcashAction(protobuf.MessageType):

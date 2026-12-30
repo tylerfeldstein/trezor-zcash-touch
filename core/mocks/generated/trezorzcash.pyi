@@ -58,3 +58,25 @@ def sign(
     Spend authorization signature (64 bytes). Raise ValueError if `rk` is
     not the key of this account randomized by `alpha`.
     """
+
+
+# rust/src/zcash/micropython.rs
+def pq_public_key(seed: AnyBytes, coin_type: int, account: int) -> bytes:
+    """
+    Post-quantum public key (40 bytes) of the account. ZIP 333 allows only
+    one: the external key with index 0.
+    """
+
+
+# rust/src/zcash/micropython.rs
+def pq_sign(
+    seed: AnyBytes,
+    coin_type: int,
+    account: int,
+    public_key: AnyBytes,
+    sighash: AnyBytes,
+) -> bytes:
+    """
+    Post-quantum signature (7812 bytes). Raise ValueError if `public_key`
+    is not the key of this account.
+    """

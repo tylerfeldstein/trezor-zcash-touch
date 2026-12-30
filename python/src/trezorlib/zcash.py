@@ -14,7 +14,7 @@
 # You should have received a copy of the License along with this library.
 # If not, see <https://www.gnu.org/licenses/lgpl-3.0.html>.
 
-"""Shielded Zcash. Transparent-only transactions are signed with `btc.sign_tx`."""
+"""Shielded and post-quantum Zcash. Other transparent-only transactions are signed with `btc.sign_tx`."""
 
 from __future__ import annotations
 
@@ -43,6 +43,27 @@ def get_address(
         ),
         expect=messages.ZcashAddress,
     ).address
+
+
+def get_pq_address(
+    session: Session,
+    account: int,
+    coin_name: str = "Zcash",
+    show_display: bool = False,
+) -> messages.ZcashAddress:
+    """Get the post-quantum address of the account, and its public key.
+
+    The public key becomes known to everybody once the first coin is spent.
+    """
+    return session.call(
+        messages.ZcashGetAddress(
+            account=account,
+            coin_name=coin_name,
+            show_display=show_display,
+            post_quantum=True,
+        ),
+        expect=messages.ZcashAddress,
+    )
 
 
 def get_viewing_key(session: Session, account: int, coin_name: str = "Zcash") -> str:
@@ -81,7 +102,12 @@ def _action(data: dict[str, t.Any]) -> messages.ZcashAction:
 def sign_shielded_tx(
     session: Session, tx: dict[str, t.Any]
 ) -> list[messages.ZcashSignature]:
-    """Sign a transaction exported from a PCZT by the `zcash-bridge` tool."""
+    """Sign a transaction exported from a PCZT by the `zcash-bridge` tool.
+
+    It has shielded or post-quantum parts, or both.
+    """
+    pq_inputs = tx.get("pq_inputs", [])
+    pq_outputs = tx.get("pq_outputs", [])
     items = {
         messages.ZcashTxItemType.INPUT: [
             messages.ZcashTransparentInput(
@@ -92,6 +118,24 @@ def sign_shielded_tx(
                 sequence=txi["sequence"],
             )
             for txi in tx["inputs"]
+        ],
+        messages.ZcashTxItemType.PQ_INPUT: [
+            messages.ZcashPqInput(
+                prev_hash=bytes.fromhex(txi["prev_hash"]),
+                prev_index=txi["prev_index"],
+                amount=txi["amount"],
+                sequence=txi["sequence"],
+            )
+            for txi in pq_inputs
+        ],
+        messages.ZcashTxItemType.PQ_OUTPUT: [
+            messages.ZcashPqOutput(
+                amount=txo["amount"],
+                scheme=txo["scheme"],
+                commitment=bytes.fromhex(txo["commitment"]),
+                address=txo["address"],
+            )
+            for txo in pq_outputs
         ],
         messages.ZcashTxItemType.OUTPUT: [
             messages.ZcashTransparentOutput(
@@ -116,8 +160,22 @@ def sign_shielded_tx(
             orchard_flags=tx["orchard_flags"],
             ironwood_count=len(tx["ironwood"]),
             ironwood_flags=tx["ironwood_flags"],
+            version=tx.get("version", 6),
+            pq_inputs_count=len(pq_inputs),
+            pq_outputs_count=len(pq_outputs),
         )
     )
     while isinstance(response, messages.ZcashTxItemRequest):
         response = session.call(items[response.type][response.index])
-    return messages.ZcashSignedShieldedTx.ensure_isinstance(response).signatures
+    signatures = []
+    while isinstance(response, messages.ZcashPqSignature):
+        signatures.append(
+            messages.ZcashSignature(
+                type=messages.ZcashTxItemType.PQ_INPUT,
+                index=response.index,
+                signature=response.signature,
+            )
+        )
+        response = session.call(messages.ZcashPqSignatureAck())
+    signed = messages.ZcashSignedShieldedTx.ensure_isinstance(response)
+    return signatures + list(signed.signatures)

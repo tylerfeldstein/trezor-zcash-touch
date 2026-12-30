@@ -45,6 +45,9 @@ rand_core = { workspace = true, optional = true }
 zcash_note_encryption = { workspace = true, optional = true }
 zip32 = { workspace = true, optional = true }
 
+# Zcash post-quantum signatures
+zpq-blake2-160 = { workspace = true, optional = true }
+
 # crates in embed/ directory
 crypto.workspace = true
 io.workspace = true
@@ -124,7 +127,9 @@ zcash_shielded = [
     "dep:pasta_curves",
     "dep:rand_core",
     "dep:zcash_note_encryption",
+    "dep:zeroize",
     "dep:zip32",
+    "dep:zpq-blake2-160",
     "micropython",
     "tracked_allocator",
 ]

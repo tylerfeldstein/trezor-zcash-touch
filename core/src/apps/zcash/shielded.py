@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from apps.common.coininfo import CoinInfo
 
 _PURPOSE = const(32)
+_PURPOSE_PQ = const(333)
 _MAX_ACCOUNT = const(100)
 _VIEWING_KEY_PREFIXES = {
     "Zcash": "uview",
@@ -66,15 +67,22 @@ def is_backup_weak() -> bool:
     return len(secret.split()) < 24
 
 
-async def warn_if_backup_weak() -> None:
+async def warn_if_backup_weak(kind: str = "shielded") -> None:
     from trezor.ui.layouts import show_warning
 
     if is_backup_weak():
         await show_warning(
             "zcash_backup",
-            "Zcash recommends a 24-word wallet backup for shielded funds. This "
+            f"Zcash recommends a 24-word wallet backup for {kind} funds. This "
             "wallet has a shorter one.",
         )
+
+
+def _join_free_memory() -> None:
+    """The post-quantum signer needs 10 kB in one piece."""
+    import gc
+
+    gc.collect()
 
 
 class ShieldedKeychain:
@@ -85,6 +93,8 @@ class ShieldedKeychain:
         self.coin = coin
         self._account = -1
         self._fvk = b""
+        self._pq_account = -1
+        self._pq_public_key = b""
 
     def __enter__(self) -> "ShieldedKeychain":
         return self
@@ -112,6 +122,29 @@ class ShieldedKeychain:
         fvk = self.full_viewing_key(account)
         return encode_receiver(trezorzcash.address(fvk, index, False), self.coin)
 
+    def pq_public_key(self, account: int) -> bytes:
+        """Post-quantum public key. ZIP 333 allows only one for each account."""
+        if account != self._pq_account:
+            # takes seconds on the device
+            _join_free_memory()
+            self._pq_public_key = trezorzcash.pq_public_key(
+                self.seed, self.coin.slip44, account
+            )
+            self._pq_account = account
+        return self._pq_public_key
+
+    def pq_address(self, account: int) -> str:
+        from .post_quantum import commitment, encode_address
+
+        return encode_address(commitment(self.pq_public_key(account)), self.coin)
+
+    def pq_sign(self, account: int, sighash: AnyBytes) -> bytes:
+        public_key = self.pq_public_key(account)
+        _join_free_memory()
+        return trezorzcash.pq_sign(
+            self.seed, self.coin.slip44, account, public_key, sighash
+        )
+
     def unified_viewing_key(
         self, account: int, transparent_key: bytes | None = None
     ) -> str:
@@ -136,6 +169,17 @@ class ShieldedKeychain:
         )
 
 
+def pq_account_path(coin: CoinInfo, account: int) -> list[int]:
+    # external scope, first key
+    return [
+        _PURPOSE_PQ | HARDENED,
+        coin.slip44 | HARDENED,
+        account | HARDENED,
+        HARDENED,
+        HARDENED,
+    ]
+
+
 def encode_receiver(receiver: AnyBytes, coin: CoinInfo) -> str:
     from .unified_addresses import Typecode, encode
 
@@ -151,5 +195,5 @@ async def get_keychain(coin_name: str, account: int) -> ShieldedKeychain:
     check_account(account)
     seed = await get_seed()
     if not is_seed_supported(seed):
-        raise ProcessError("Wallet backup is too short for shielded Zcash")
+        raise ProcessError("Wallet backup is too short for this kind of Zcash address")
     return ShieldedKeychain(seed, coin)

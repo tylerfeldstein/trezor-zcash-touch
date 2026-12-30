@@ -91,7 +91,11 @@ orchard = { version = "0.17.0", default-features = false, features = ["zeroize"]
 pasta_curves = { version = "0.6.0", default-features = false }
 rand_core = { version = "0.10", default-features = false }
 zcash_note_encryption = { version = "0.5.1", default-features = false, features = ["alloc"] }
-zip32 = { version = "0.3", default-features = false }
+zip32 = { version = "0.3", default-features = false, features = ["zeroize"] }
+
+# Post-quantum signatures of Zcash (ZIP 274), the reference implementation. Its version is part
+# of the scheme: another one may give other keys for the same seed.
+zpq-blake2-160 = { version = "=0.4.0", default-features = false, features = ["sign"] }
 
 models = { path = "models" }
 rtl = { path = "rtl" }

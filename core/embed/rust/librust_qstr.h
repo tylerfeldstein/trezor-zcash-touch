@@ -625,6 +625,8 @@ static void _librust_qstrs(void) {
   MP_QSTR_plurals__x_groups_needed;
   MP_QSTR_plurals__x_shares_needed;
   MP_QSTR_pm_event;
+  MP_QSTR_pq_public_key;
+  MP_QSTR_pq_sign;
   MP_QSTR_prefill;
   MP_QSTR_prefill_word;
   MP_QSTR_production_year;

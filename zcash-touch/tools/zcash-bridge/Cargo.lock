@@ -1696,12 +1696,15 @@ dependencies = [
  "rand 0.10.5",
  "rand_chacha 0.10.1",
  "secp256k1",
+ "secrecy",
  "serde_json",
+ "sha2 0.10.9",
  "shardtree",
  "zcash_keys",
  "zcash_note_encryption",
  "zcash_primitives",
  "zcash_protocol",
+ "zcash_script",
  "zcash_transparent",
  "zip32",
 ]
@@ -1860,6 +1863,7 @@ dependencies = [
  "secp256k1",
  "sha2 0.10.9",
  "zcash_script",
+ "zeroize",
  "zpq-blake2-160",
 ]
 

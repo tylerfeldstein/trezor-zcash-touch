@@ -38,6 +38,11 @@ VECTORS = [
         "Shielded",
         "u1uzslnccvrw4r2y2kgjz7fm477xcnzge9z45scm4e6l6c63ren0ru29teedxw5vxu7c8xchp3ec2pu3wkgldc5zphwtm4w3fchcwrl26c",
     ),
+    (
+        "Zcash",
+        "Post-quantum",
+        "tu1c7hjslqxkqrlnex7ev0kz43nm4s7aru69dxkkq09vwy2s9wxlecymp6rysl86cq4nheej8z5yhnn4rz8dclsq4tm",
+    ),
 ]
 
 
@@ -54,7 +59,7 @@ def _select(debug: "DebugLink", label: str) -> None:
 def _open_account(debug: "DebugLink", coin: str, account: str) -> None:
     _select(debug, coin)
     _select(debug, account)
-    if account == "Shielded":
+    if account in ("Shielded", "Post-quantum"):
         # the 12-word test seed is weaker than what Zcash asks for
         assert "24-word" in debug.read_layout().text_content()
         debug.click(debug.screen_buttons.ok())

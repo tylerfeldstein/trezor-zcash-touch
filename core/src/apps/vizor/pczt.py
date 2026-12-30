@@ -76,11 +76,14 @@ class Transaction:
     """What `Signer` needs to know. The host sends the counts and flags on the way."""
 
     def __init__(self, branch_id: int, expiry: int) -> None:
+        self.version = 6
         self.account = -1
         self.branch_id = branch_id
         self.expiry = expiry
         self.inputs_count = 0
         self.outputs_count = 0
+        self.pq_inputs_count = 0
+        self.pq_outputs_count = 0
         self.orchard_count = 0
         self.orchard_flags = 0
         self.ironwood_count = 0
